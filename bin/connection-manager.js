@@ -26,24 +26,36 @@ class ConnectionManager {
     constructor(modManager) {
         this.modManager = modManager;
         this.activeConnections = new Set;
+        this.destroyed = false;
     }
 
     destructor() {
+        this.destroyed = true;
         this.activeConnections.forEach(connection => connection.close());
         this.activeConnections.clear();
     }
 
     start(target, socket, metadata, clientInterfaceConnection) {
+        if (this.destroyed) {
+            socket.destroy();
+            return;
+        }
         socket.setNoDelay(true);
 
         const connection = new Connection(metadata, clientInterfaceConnection);
         const dispatch = connection.dispatch;
 
         const client = new RealClient(connection, socket);
-        const srvConn = connection.connect(client, {
-            host: target.ip,
-            port: target.port
-        });
+        // Pending connects also own sockets and must participate in shutdown.
+        this.activeConnections.add(connection);
+        let srvConn;
+        try {
+            srvConn = connection.connect(client, { host: target.ip, port: target.port });
+        } catch (error) {
+            this.activeConnections.delete(connection);
+            connection.close();
+            throw error;
+        }
 
         // Initialize server connection
         let remote = '???';
@@ -51,14 +63,13 @@ class ConnectionManager {
         socket.on('error', onConnectionError);
 
         srvConn.on('connect', () => {
-            if (!connection.dispatch) {
+            if (this.destroyed || !connection.dispatch || !this.activeConnections.has(connection)) {
                 connection.close();
             } else {
                 remote = `${socket.remoteAddress}:${socket.remotePort}`;
                 console.log(mui.get('connection-manager/connected', { remote, remoteAddress: srvConn.remoteAddress, remotePort: srvConn.remotePort }));
 
                 this.modManager.loadAllNetwork(connection.dispatch);
-                this.activeConnections.add(connection);
             }
         });
 

@@ -4,6 +4,9 @@ LOCAL_UPDATES.md
 /config.json
 /error.log
 *.log
+/work/
+/.serena/
+/PERFORMANCE_TODO.txt
 /logs/
 /profiles/
 **/module.config.json

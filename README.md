@@ -8,7 +8,7 @@ The screenshot shows Graphite's glass panels with the built-in background. You c
 
 ## Download and run
 
-1. Open [Releases](https://github.com/Volframid/tera-toolbox/releases/latest) and download **tera-toolbox-graphite-v1.3.6-windows-x64.zip**. The portable release includes the required runtime. GitHub's automatic “Source code” downloads do not include that runtime.
+1. Open [Releases](https://github.com/Volframid/tera-toolbox/releases/latest) and download **tera-toolbox-graphite-v1.3.7-windows-x64.zip**. The portable release includes the required runtime. GitHub's automatic “Source code” downloads do not include that runtime.
 2. Extract the entire ZIP to a writable folder. Do not run it inside the archive or mix it into an existing Toolbox installation.
 3. Run **TeraToolbox.exe**. Internet access is needed for updates and the default modules' first download.
 4. Open **Modules** to manage modules, or copy your own modules into this installation's `mods` folder. Use **Start Toolbox**, then start the game as usual.
@@ -44,6 +44,8 @@ The self-update manifest excludes personal configuration, installed modules, wal
 ## Runtime efficiency
 
 Packet queues release consumed references without repeatedly shifting a large array. Module teardown removes owned game listeners, hooks and timers even when a callback or destructor fails. Empty hook groups and consumed client reply buffers are released. Packet order, hook mutation and nested dispatch behavior are preserved. These changes reduce avoidable work and retention; no specific in-game FPS improvement is claimed.
+
+Packet framing uses fewer temporary buffer views while preserving fragmented and combined packet delivery. Invalid packet lengths close the affected connection. Shutdown also cancels pending connections and prevents late module loading. The console reuses existing rows and defers hidden-page rendering, then refreshes when visible; its 2,000-entry history limit, search, filters and export remain available.
 
 ## Development
 

@@ -191,6 +191,7 @@ function renderOverview() {
   for (const entry of state.logs.slice(-6).reverse()) { const row = node('div', 'recent-row ' + entry.type); row.appendChild(node('time', '', entry.time)); row.appendChild(node('span', '', entry.text)); recent.appendChild(row); }
 }
 function logTime(date) { return [date.getHours(), date.getMinutes(), date.getSeconds()].map(n => String(n).padStart(2, '0')).join(':'); }
+let renderedLogs = [], renderedLogKey = '';
 function addLog(data, type) {
   const date = new Date(), level = ['error', 'warn'].includes(type) ? type : 'log';
   const raw = String(data == null ? '' : data).replace(/\u001b\[[0-9;]*m/g, '').replace(/\r\n/g, '\n').trimEnd();
@@ -200,17 +201,27 @@ function addLog(data, type) {
   if (state.logTimer === null) state.logTimer = setTimeout(() => {
     state.logTimer = null;
     const count = state.logs.filter(entry => entry.type !== 'log').length; $('warning-count').hidden = !count; $('warning-count').textContent = String(count);
-    if (state.page === 'console') renderLogs();
-    if (state.page === 'overview') renderOverview();
+    if (!document.hidden && state.page === 'console') renderLogs();
+    if (!document.hidden && state.page === 'overview') renderOverview();
   }, 160);
 }
 function renderLogs() {
   const query = $('log-search').value.toLowerCase(), filter = $('log-filter').value;
   const rows = state.logs.filter(entry => (filter === 'all' || entry.type === filter) && entry.text.toLowerCase().includes(query));
-  const container = $('log-contents'), top = container.scrollTop; clear(container);
+  const container = $('log-contents'), top = container.scrollTop;
+  const timestamps = !state.config || state.config.gui.logtimes;
+  const key = JSON.stringify([query, filter, timestamps]);
+  const first = rows.length ? renderedLogs.indexOf(rows[0]) : -1;
+  let retained = first < 0 ? 0 : renderedLogs.length - first;
+  if (key !== renderedLogKey || !retained || retained > rows.length || renderedLogs[renderedLogs.length - 1] !== rows[retained - 1]) {
+    clear(container); retained = 0;
+  } else {
+    for (let i = 0; i < first; i++) container.removeChild(container.firstChild);
+  }
   const fragment = document.createDocumentFragment();
-  for (const entry of rows) { const row = node('div', 'log-row ' + entry.type); if (!state.config || state.config.gui.logtimes) row.appendChild(node('time', '', entry.time)); row.appendChild(node('span', '', entry.text)); fragment.appendChild(row); }
+  for (let i = retained; i < rows.length; i++) { const entry = rows[i], row = node('div', 'log-row ' + entry.type); if (timestamps) row.appendChild(node('time', '', entry.time)); row.appendChild(node('span', '', entry.text)); fragment.appendChild(row); }
   container.appendChild(fragment); container.scrollTop = $('log-follow').checked ? container.scrollHeight : top;
+  renderedLogs = rows; renderedLogKey = key;
   $('log-count').textContent = t('{count} of {total} entries', { count: rows.length, total: state.logs.length });
 }
 const SETTINGS = [
@@ -362,7 +373,13 @@ function motion() {
   document.body.classList.toggle('motion-paused', paused);
   appearance.motion(paused || document.body.classList.contains('logo-static'));
 }
-document.addEventListener('visibilitychange', motion); window.addEventListener('blur', motion); window.addEventListener('focus', motion);
+document.addEventListener('visibilitychange', () => {
+  motion();
+  if (!document.hidden) {
+    if (state.page === 'console') renderLogs();
+    if (state.page === 'overview') renderOverview();
+  }
+}); window.addEventListener('blur', motion); window.addEventListener('focus', motion);
 
 ipcRenderer.on('set config', (_, config) => {
   const gui = config.gui || {}, selected = appearance.theme(gui.theme);
