@@ -6,7 +6,7 @@
   "ownedChannelTests": true,
   "scannerIndependentReview": true,
   "guiIndependentReview": true,
-  "liveGameVerified": false,
+  "liveGameVerified": true,
   "sha256": {
     "node_modules/tera-network-crypto/bin/tera_network_crypto_150.node": "5f901331b0deeaf3d8db1ca20e55dfb5956299b4f6e242ce236fb0893aa60499",
     "node_modules/tera-network-crypto/bin/tera_network_crypto_150_generic.node": "c765994e4e6222cd15dffdd85c2e0236393743ea2fb56cee3c972c9cc2391bba",
@@ -17,8 +17,17 @@
   },
   "limitations": [
     "64-bit clients only",
-    "Actual client-interface DLL and game handshake not tested",
     "Custom CommonJS/remote module renderers need individual adaptation",
-    "No measured game latency or speed gain"
-  ]
+    "No measured game latency or speed gain",
+    "Long-session behavior has not been quantified"
+  ],
+  "liveVerification": {
+    "date": "2026-12-08",
+    "source": "User report from the current local Admin TeraToolbox.exe",
+    "gameConnection": "Reported working",
+    "lancer": "Reported smooth",
+    "archer": "Reported smooth and problem-free",
+    "longSession": "Not established",
+    "measuredLatencyGain": false
+  }
 }

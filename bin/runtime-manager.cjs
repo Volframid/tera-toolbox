@@ -1,9 +1,37 @@
 'use strict';
 // This module intentionally uses only APIs available in the bundled Node 12 bridge.
 const fs = process.versions.electron ? require('original-fs') : require('fs');
-const path = require('path'), https = require('https'), crypto = require('crypto');
+const path = require('path'), https = require('https'), crypto = require('crypto'), os = require('os'), childProcess = require('child_process');
 const zip = require('./runtime-zip.cjs');
 function failure(code, message) { const error = Error(message); error.code = code; return error; }
+function assertSupportedHost() {
+    const major = Number(os.release().split('.')[0]);
+    if (process.platform !== 'win32' || process.arch !== 'x64' || !Number.isInteger(major) || major < 10)
+        throw failure('ERR_RUNTIME_PLATFORM', 'toolbox-upgrade requires Windows 10 or newer on x64. The existing Toolbox core was not changed.');
+}
+function probeRuntime(runtime) {
+    const script = 'process.stdout.write(JSON.stringify({electron:process.versions.electron,abi:process.versions.modules,platform:process.platform,arch:process.arch}))';
+    // Do not inherit Node preloads, Electron switches or application test settings.
+    const env = { ELECTRON_RUN_AS_NODE: '1' };
+    for (const name of ['SystemRoot', 'windir', 'TEMP', 'TMP']) {
+        const key = Object.keys(process.env).find(key => key.toLowerCase() === name.toLowerCase());
+        if (key) env[name] = process.env[key];
+    }
+    return new Promise((resolve, reject) => {
+        const cannotRun = error => reject(failure('ERR_RUNTIME_EXECUTION', 'The verified Electron runtime could not run on this system. The existing Toolbox core was not changed. ' + error.message));
+        try { childProcess.execFile(runtime.executable, ['-e', script], {
+        cwd: runtime.directory, env, windowsHide: true, timeout: 15000, maxBuffer: 16384, encoding: 'utf8'
+    }, (error, stdout) => {
+        if (error) { cannotRun(error); return; }
+        let metadata;
+        try { metadata = JSON.parse(stdout); } catch (_) { reject(failure('ERR_RUNTIME_COMPATIBILITY', 'The verified Electron runtime returned invalid compatibility metadata. The existing Toolbox core was not changed.')); return; }
+        if (!metadata || metadata.electron !== '45.6.1' || metadata.abi !== '150' || metadata.platform !== 'win32' || metadata.arch !== 'x64') {
+            reject(failure('ERR_RUNTIME_COMPATIBILITY', 'The verified Electron runtime does not match Electron 45.6.1 / ABI 150 / Windows x64. The existing Toolbox core was not changed.')); return;
+        }
+        resolve(runtime);
+        }); } catch (error) { cannotRun(error); }
+    });
+}
 function inside(root, relative) {
     zip.safeName(relative);
     const base = path.resolve(root), target = path.resolve(base, relative);
@@ -77,8 +105,9 @@ function cleanupOwnedStage(stage, identity, files, ownership) {
     clean(stage, '');
 }
 async function ensureRuntime(options = {}) {
+    assertSupportedHost();
     const root = options.root || path.resolve(__dirname, '..'), sourceRoot = options.sourceRoot || path.resolve(__dirname, '..'), existing = verifyRuntime({ root, sourceRoot });
-    if (existing) return existing;
+    if (existing) return probeRuntime(existing);
     const spec = getRuntimeSpec(sourceRoot);
     if (!options.archivePath && !options.allowDownload) throw failure('ERR_RUNTIME_UNAVAILABLE', 'Electron ' + spec.version + ' is missing and automatic updates are disabled. Install the verified toolbox-upgrade portable release.');
     const bytes = options.archivePath ? fs.readFileSync(options.archivePath) : await (options.download || downloadArchive)(spec.url, spec.bytes);
@@ -92,8 +121,8 @@ async function ensureRuntime(options = {}) {
     try {
         zip.extractArchive(bytes, stage, spec.files, ownership); verifyDirectory(stage, spec.files);
         try { fs.renameSync(stage, directory); }
-        catch (error) { const winner = verifyRuntime({ root, sourceRoot }); if (!winner) throw error; cleanupOwnedStage(stage, identity, spec.files, ownership); return winner; }
-        return verifyRuntime({ root, sourceRoot });
+        catch (error) { const winner = verifyRuntime({ root, sourceRoot }); if (!winner) throw error; cleanupOwnedStage(stage, identity, spec.files, ownership); return probeRuntime(winner); }
+        return probeRuntime(verifyRuntime({ root, sourceRoot }));
     } catch (error) {
         if (fs.existsSync(stage)) { try { cleanupOwnedStage(stage, identity, spec.files, ownership); } catch (cleanupError) { error.message += '\nOwned runtime staging cleanup requires inspection: ' + stage + '\n' + cleanupError.message; } }
         throw error;

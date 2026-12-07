@@ -33,6 +33,8 @@ The portable runtime is stored under `runtime/electron-45.6.1-win32-x64/`. Sourc
 
 The existing [Volframid/tera-toolbox](https://github.com/Volframid/tera-toolbox) update channel is retained. Its repository name does not change the product's **toolbox-upgrade** name.
 
+The four bundled modules follow the configured core update branch, including opt-in test branches. Third-party modules keep their own update sources.
+
 The supported automatic transition starts from the existing **Admin TeraToolbox.exe** with core updates enabled. It downloads an immutable, hash-verified migration payload first. The old updater's late runtime hook then verifies that payload, obtains the pinned runtime and prepares the new core. Activation happens after the old Toolbox process exits. The first successful new native/UI startup confirms the transaction; interrupted or unconfirmed activation is recovered on a later launch.
 
 `config.json`, personal modules, module settings, update/load preferences, imported backgrounds and logs are preserved. Browser caches use a new `profiles/electron-45/` directory; old Chromium caches are not imported into the new engine. The four bundled modules are supplied by the same reviewed release channel. An incompatible required module whose update is disabled blocks activation with an explanatory error instead of silently overriding that preference. Other installed modules remain local and are not removed by this update.

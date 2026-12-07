@@ -41,25 +41,49 @@ function safePath(root, name) {
 function mkdir(root, name) { const p = safePath(root, name); fs.mkdirSync(p, { recursive: true }); return p; }
 function readJSON(file) { return JSON.parse(fs.readFileSync(file, 'utf8')); }
 function atomicJSON(root, name, value) { return atomicBytes(root, name, Buffer.from(JSON.stringify(value, null, 2) + '\n')); }
+function ownedRename(root, temp, name, owned, expectedHash, before, checkDestination) {
+    let wait;
+    function check() {
+        const source = safePath(root, temp);
+        if (!exists(source) || identity(source) !== owned || fs.statSync(source, { bigint: true }).nlink !== 1n || sha(fs.readFileSync(source)) !== expectedHash)
+            fail('ERR_UPDATE_OWNERSHIP', 'Temporary file ownership or contents changed: ' + temp);
+        const current = fileState(root, name);
+        if (JSON.stringify(current) !== JSON.stringify(before)) fail('ERR_UPDATE_CONFLICT', 'Destination changed before rename: ' + name);
+        if (checkDestination) checkDestination();
+    }
+    for (let attempt = 0; ; attempt++) {
+        check();
+        try { fs.renameSync(safePath(root, temp), safePath(root, name)); return; }
+        catch (error) {
+            if (process.platform !== 'win32' || !['EPERM', 'EACCES', 'EBUSY'].includes(error.code) || attempt >= 5) throw error;
+            // Installer-only error path; retain the lease and recheck both files.
+            check();
+            if (!wait) wait = new Int32Array(new SharedArrayBuffer(4));
+            Atomics.wait(wait, 0, 0, 20);
+        }
+    }
+}
 function atomicBytes(root, name, bytes, opened) {
     const dest = safePath(root, name), parent = path.posix.dirname(name);
+    const before = fileState(root, name);
     if (parent !== '.') mkdir(root, parent);
     const temp = name + '.tmp-' + crypto.randomBytes(12).toString('hex');
     const tempPath = safePath(root, temp);
-    let fd, owned, primary;
+    let fd, owned, primary, expectedHash;
     try {
         fd = fs.openSync(tempPath, 'wx'); owned = identity(tempPath);
         if (typeof bytes === 'function') bytes = bytes(owned);
-        if (opened) opened(temp, owned);
+        expectedHash = sha(bytes);
+        if (opened) opened(temp, owned, expectedHash);
         fs.writeFileSync(fd, bytes); fs.fsyncSync(fd); fs.closeSync(fd); fd = null;
         if (identity(tempPath) !== owned || sha(fs.readFileSync(tempPath)) !== sha(bytes)) fail('ERR_UPDATE_OWNERSHIP', 'Temporary file ownership changed: ' + name);
-        safePath(root, name); fs.renameSync(tempPath, dest);
+        ownedRename(root, temp, name, owned, expectedHash, before);
         return identity(dest);
     } catch (error) { primary = error; throw error; }
     finally {
         try { if (fd !== undefined && fd !== null) fs.closeSync(fd); }
         catch (error) { if (!primary) throw error; primary.cleanupError = error.message; }
-        try { if (owned && exists(tempPath) && identity(tempPath) === owned) fs.unlinkSync(tempPath); }
+        try { if (owned && expectedHash && exists(tempPath) && identity(tempPath) === owned && fs.statSync(tempPath, { bigint: true }).nlink === 1n && sha(fs.readFileSync(tempPath)) === expectedHash) fs.unlinkSync(tempPath); }
         catch (error) { if (!primary) throw error; primary.cleanupError = error.message; }
     }
 }
@@ -79,14 +103,14 @@ function saveStage(root, data) {
 function recordStageFile(root, id, name, fileIdentity) {
     const rel = STATE + '/' + id, data = readStage(root, rel); if (!data) return;
     data.files = data.files.filter(row => row.name !== name && row.finalName !== name);
-    data.files.push({ name, identity: fileIdentity }); saveStage(root, data);
+    data.files.push({ name, identity: fileIdentity, hash: sha(fs.readFileSync(safePath(root, name))) }); saveStage(root, data);
 }
 function cleanupStage(root, rel, self) {
     const data = readStage(root, rel), warnings = [];
     if (!data || !Number.isInteger(data.ownerPid) || data.ownerPid <= 0 || processAlive(data.ownerPid) && !(self && data.ownerPid === process.pid)) return { removed: false, warnings };
     for (const row of data.files) for (const name of [row.name, row.finalName].filter(Boolean)) {
         const file = safePath(root, name); if (!exists(file)) continue;
-        if (identity(file) !== row.identity || fs.statSync(file, { bigint: true }).nlink > 1n) { warnings.push('Preserved unrecognized staging file: ' + name); continue; }
+        if (identity(file) !== row.identity || fs.statSync(file, { bigint: true }).nlink > 1n || !row.hash || sha(fs.readFileSync(file)) !== row.hash) { warnings.push('Preserved unrecognized staging file: ' + name); continue; }
         try { fs.unlinkSync(file); } catch (error) { warnings.push('Staging cleanup deferred: ' + name + ' (' + error.code + ')'); }
     }
     const dirs = data.directories.slice().sort((a, b) => b.name.length - a.name.length);
@@ -127,8 +151,8 @@ function createStage(root, name) {
     return { directory: dir, relative: rel,
         write(name, bytes) {
             validPath(name); ensure(name); const finalName = rel + '/' + name;
-            const finalIdentity = atomicBytes(root, finalName, bytes, (temp, tempIdentity) => { data = readStage(root, rel); data.files.push({ name: temp, finalName, identity: tempIdentity }); saveStage(root, data); });
-            data = readStage(root, rel); data.files = data.files.filter(row => row.finalName !== finalName && row.name !== finalName); data.files.push({ name: finalName, identity: finalIdentity }); saveStage(root, data);
+            const finalIdentity = atomicBytes(root, finalName, bytes, (temp, tempIdentity, hash) => { data = readStage(root, rel); data.files.push({ name: temp, finalName, identity: tempIdentity, hash }); saveStage(root, data); });
+            data = readStage(root, rel); data.files = data.files.filter(row => row.finalName !== finalName && row.name !== finalName); data.files.push({ name: finalName, identity: finalIdentity, hash: sha(bytes) }); saveStage(root, data);
             return finalIdentity;
         }, cleanup() { return cleanupStage(root, rel, true); }
     };
@@ -251,6 +275,7 @@ function prepareInternal(args) {
 }
 function verifyInstalled(root, j) { for (const e of j.inventory || []) { const state = fileState(root, e.name); if (state.existed !== e.existed || state.existed && state.hash !== e.hash) fail('ERR_UPDATE_CONFLICT', 'Complete release verification failed: ' + e.name); } for (const e of j.files) { const s = fileState(root, e.name); if (!s.existed || s.hash !== e.hash || e.newIdentity && s.identity !== e.newIdentity) fail('ERR_UPDATE_CONFLICT', 'Installed update changed before confirmation: ' + e.name); } }
 function rollback(root, p, j) {
+    const warnings = [];
     // Verify every owned mutation before restoring any file. A foreign edit
     // blocks recovery visibly; it is never overwritten to make rollback pass.
     for (const e of j.files) {
@@ -263,7 +288,15 @@ function rollback(root, p, j) {
     p.phase = 'rolling-back'; persist(root, p, j);
     for (let n = j.files.length - 1; n >= 0; n--) {
         const e = j.files[n];
-        if (e.temp) { const temp = safePath(root, e.temp); if (exists(temp) && identity(temp) === e.newIdentity) fs.unlinkSync(temp); else if (exists(temp)) fail('ERR_UPDATE_OWNERSHIP', 'Recovery preserved a foreign temporary file: ' + e.temp); e.temp = null; persist(root, p, j); }
+        if (e.temp) {
+            const temp = safePath(root, e.temp);
+            if (exists(temp)) {
+                if (identity(temp) !== e.newIdentity) fail('ERR_UPDATE_OWNERSHIP', 'Recovery preserved a foreign temporary file: ' + e.temp);
+                if (fs.statSync(temp, { bigint: true }).nlink === 1n && sha(fs.readFileSync(temp)) === e.hash) fs.unlinkSync(temp);
+                else warnings.push('Recovery preserved incomplete or modified temporary bytes: ' + e.temp);
+            }
+            e.temp = null; persist(root, p, j);
+        }
         if (!e.touched) continue;
         const dest = safePath(root, e.name), current = fileState(root, e.name);
         if (!e.before.existed && !current.existed) { e.touched = false; persist(root, p, j); continue; }
@@ -273,9 +306,9 @@ function rollback(root, p, j) {
         else fs.unlinkSync(dest);
         e.touched = false; persist(root, p, j);
     }
-    p.phase = 'rolled-back'; persist(root, p, j); atomicJSON(root, STATE + '/last-result.json', { id: p.id, rolledBack: true, at: new Date().toISOString() });
+    p.phase = 'rolled-back'; persist(root, p, j); atomicJSON(root, STATE + '/last-result.json', { id: p.id, rolledBack: true, warnings, at: new Date().toISOString() });
     fs.unlinkSync(statePath(root, 'pending.json'));
-    return { rolledBack: true, restartRequired: true, id: p.id };
+    return { rolledBack: true, restartRequired: true, id: p.id, warnings };
 }
 function processAlive(pid) { try { process.kill(pid, 0); return true; } catch (error) { if (error.code === 'ESRCH') return false; if (error.code === 'EPERM') return true; throw error; } }
 function activateInternal(args) {
@@ -296,7 +329,7 @@ function activateInternal(args) {
             try { e.newIdentity = identity(tempPath); e.temp = temp; persist(root, p, j); fs.writeFileSync(fd, bytes); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
             if (sha(fs.readFileSync(tempPath)) !== e.hash) fail('ERR_UPDATE_HASH', 'Activation temporary file checksum mismatch: ' + e.name);
             e.temp = temp; e.touched = true; persist(root, p, j);
-            assertBefore(root, e); fs.renameSync(tempPath, safePath(root, e.name));
+            assertBefore(root, e); ownedRename(root, e.temp, e.name, e.newIdentity, e.hash, fileState(root, e.name), () => assertBefore(root, e));
             e.temp = null; j.completed = n + 1; persist(root, p, j);
         }
         verifyInstalled(root, j); p.phase = 'installed'; persist(root, p, j);

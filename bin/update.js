@@ -174,7 +174,12 @@ async function autoUpdateModule(name, root, updateData, updatelog, updatelimit, 
     }
 }
 
-async function autoUpdate(moduleBase, updatelog, updatelimit) {
+async function autoUpdate(moduleBase, updatelog, updatelimit, coreBranch = 'master') {
+    if (typeof coreBranch !== 'string' || !/^[A-Za-z0-9._/-]+$/.test(coreBranch) ||
+        coreBranch.split('/').some(part => !part || part === '.' || part === '..'))
+        throw new Error('Invalid core update branch.');
+    const coreSources = Object.fromEntries(Object.entries(CoreModules).map(([name, url]) =>
+        [name, url.replace('/master/', '/' + coreBranch + '/')]));
     console.log(mui.get('update/started'));
     forcedirSync(moduleBase);
     await generateBlacklist();
@@ -189,9 +194,9 @@ async function autoUpdate(moduleBase, updatelog, updatelimit) {
         let addedModules = [];
         const installedModuleInfos = listModuleInfos(moduleBase);
 
-        for (let coreModule in CoreModules) {
+        for (let coreModule in coreSources) {
             if (!installedModuleInfos.some(mod => mod.name === coreModule.toLowerCase()) && addedModules.indexOf(coreModule) < 0) {
-                const coreModuleResult = await autoUpdateFile('module.json', path.join(moduleBase, coreModule, 'module.json'), CoreModules[coreModule]);
+                const coreModuleResult = await autoUpdateFile('module.json', path.join(moduleBase, coreModule, 'module.json'), coreSources[coreModule]);
                 if (!coreModuleResult[1])
                     throw new Error(`Unable to install core module "${coreModule}: ${coreModuleResult[2]}`);
                 console.log(mui.get('update/core-module-initialized', { coreModule }));
@@ -217,8 +222,8 @@ async function autoUpdate(moduleBase, updatelog, updatelimit) {
                 // These four bundled modules share the reviewed core release channel.
                 // Existing user update/load preferences are still read above.
                 const coreModule = moduleInfo.name && moduleInfo.name.toLowerCase();
-                if (Object.prototype.hasOwnProperty.call(CoreModules, coreModule))
-                    updateData = { ...updateData, servers: [CoreModules[coreModule].slice(0, -'module.json'.length)] };
+                if (Object.prototype.hasOwnProperty.call(coreSources, coreModule))
+                    updateData = { ...updateData, servers: [coreSources[coreModule].slice(0, -'module.json'.length)] };
 
                 for (let dependency in updateData["dependencies"]) {
                     // Temporary workaround for migration phase

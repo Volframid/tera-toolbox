@@ -137,7 +137,7 @@ async function StartProxy(ModuleFolder, ProxyConfig) {
 		const autoUpdate = require("./update");
 
 		try {
-			const updateResult = await autoUpdate(ModuleFolder, ProxyConfig.updatelog, true);
+			const updateResult = await autoUpdate(ModuleFolder, ProxyConfig.updatelog, true, ProxyConfig.branch || 'master');
 			updateResult.legacy.forEach(mod => console.warn(mui.get("loader-gui/warning-update-mod-not-supported", { "name": mod.name })));
 			updateResult.failed.forEach(mod => console.error(mui.get("loader-gui/error-update-mod-failed", { "name": mod.name })));
 		} catch (e) {
