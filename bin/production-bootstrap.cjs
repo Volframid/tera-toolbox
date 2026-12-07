@@ -53,4 +53,5 @@ async function startProduction() {
     }
 }
 module.exports = { startProduction };
-if (require.main === module) startProduction();
+// Electron's default app keeps require.main as "electron" when loading a CJS entry.
+if (require.main === module || (process.type === 'browser' && process.argv[1] && path.resolve(process.argv[1]) === __filename)) startProduction();

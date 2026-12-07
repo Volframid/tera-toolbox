@@ -5,7 +5,7 @@ const path = require('path'), crypto = require('crypto');
 const root = path.resolve(__dirname, '..');
 const RequiredVersion = '45.6.1';
 const VERSION = "2.0.0", PREFIX = ".toolbox-upgrade/releases/2.0.0";
-const MANIFEST = ".toolbox-upgrade/releases/2.0.0/transport-manifest.json", EXPECTED = "a0435c4bbb93e2fc5d408496853f5ead6318f09a0f74a0d7b9de847d7d5d9126";
+const MANIFEST = ".toolbox-upgrade/releases/2.0.0/transport-manifest.json", EXPECTED = "a36eab2691cf1440b42b325df2a5ad3a986b08b16fc6565c38139bf77d1b8efc";
 function sha(bytes) { return crypto.createHash('sha256').update(bytes).digest('hex'); }
 function safe(relative) {
     if (typeof relative !== 'string' || !relative || /[\\:\x00-\x1f]/.test(relative) || relative.startsWith('/') || relative.split('/').some(p => !p || p === '.' || p === '..')) throw Error('Unsafe upgrade transport path');
