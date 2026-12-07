@@ -1,175 +1,87 @@
-// Imports
-const fetch = require('node-fetch');
+'use strict';
 const https = require('https');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const EventEmitter = require('events');
-
-// Constants
-const AutoUpdateServers = [
-    'https://raw.githubusercontent.com/Volframid/tera-toolbox/'
-];
-const updateAgent = new https.Agent({
-    keepAlive: true,
-    maxFreeSockets: 2,
-    rejectUnauthorized: true
-});
-
-// Implementation
-function forcedirSync(dir) {
-    const sep = path.sep;
-    const initDir = path.isAbsolute(dir) ? sep : '';
-    dir.split(sep).reduce((parentDir, childDir) => {
-        const curDir = path.resolve(parentDir, childDir);
-        try {
-            fs.mkdirSync(curDir);
-        } catch (_) {
-            // Ignore
-        }
-
-        return curDir;
-    }, initDir);
+const transaction = require('./update-transaction.cjs');
+const channel = 'https://raw.githubusercontent.com/Volframid/tera-toolbox/';
+const agent = new https.Agent({ keepAlive: true, maxFreeSockets: 2, rejectUnauthorized: true });
+const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex').toUpperCase();
+function branchName(branch) {
+    if (typeof branch !== 'string' || !/^[A-Za-z0-9._/-]+$/.test(branch) || branch.split('/').some(p => !p || p === '.' || p === '..')) throw new Error('Invalid update branch.');
+    return branch;
 }
-
-function hash(data) {
-    return crypto.createHash('sha256').update(data).digest().toString('hex').toUpperCase();
-}
-
 class Updater extends EventEmitter {
-    constructor(branch = 'master') {
-        super();
-        this.setMaxListeners(0);
-
-        this.branch = branch;
+    constructor(branch = 'master', options = {}) {
+        super(); this.setMaxListeners(0); this.branch = branchName(branch);
+        this.root = fs.realpathSync(options.root || path.resolve(__dirname, '..'));
+        this.restartRequired = false; this.preparedUpdate = null;
+        this.transaction = transaction.selectInstaller(this.root);
     }
-
-    buildPath(relpath) { return path.join(__dirname, '..', relpath); }
-    buildURL(serverIndex, relpath) { return new URL(`${AutoUpdateServers[serverIndex]}${this.branch}/${relpath}`); }
-
+    buildPath(relpath) { return transaction.resolvePublicPath(this.root, relpath); }
+    buildURL(serverIndex, relpath) {
+        if (serverIndex !== 0 || typeof relpath !== 'string' || relpath.includes('\\') || relpath.split('/').some(p => !p || p === '.' || p === '..') || /[:?#\x00-\x1f\x7f]/.test(relpath)) throw new Error('Unsafe update URL path.');
+        const base = channel + this.branch.split('/').map(encodeURIComponent).join('/') + '/';
+        const url = new URL(base + relpath.split('/').map(encodeURIComponent).join('/'));
+        if (!url.href.startsWith(base)) throw new Error('Update URL escaped the owned channel.');
+        return url;
+    }
     async fetchUrl(serverIndex, relpath) {
-        return fetch(this.buildURL(serverIndex, relpath), { agent: updateAgent });
+        // Recovery imports remain usable even during interrupted dependency changes.
+        const fetch = require('node-fetch');
+        const response = await fetch(this.buildURL(serverIndex, relpath), { agent, size: 128 * 1024 * 1024 });
+        if (!response.ok) throw new Error('Update server returned HTTP ' + response.status + ' for ' + relpath);
+        return response;
     }
-
-    async downloadRaw(serverIndex, relpath) {
-        return await (await this.fetchUrl(serverIndex, relpath)).buffer();
-    }
-
-    async downloadJSON(serverIndex, relpath) {
-        return await (await this.fetchUrl(serverIndex, relpath)).json();
-    }
-
+    async downloadRaw(serverIndex, relpath) { return (await this.fetchUrl(serverIndex, relpath)).buffer(); }
+    async downloadJSON(serverIndex, relpath) { return (await this.fetchUrl(serverIndex, relpath)).json(); }
     async check(serverIndex = 0) {
         this.emit('check_start', serverIndex);
-
         try {
             const manifest = await this.downloadJSON(serverIndex, 'manifest.json');
-
-            let operations = [];
-            Object.keys(manifest.files).forEach(relpath => {
-                const filedata = manifest.files[relpath];
-                const filepath = this.buildPath(relpath);
-
-                let expectedHash = null;
-                let needsUpdate = false;
-                if (typeof filedata === 'object') {
-                    expectedHash = filedata.hash.toUpperCase();
-
-                    if (filedata.overwrite === 'only')
-                        needsUpdate = fs.existsSync(filepath) && hash(fs.readFileSync(filepath)) !== expectedHash;
-                    else
-                        needsUpdate = !fs.existsSync(filepath) || (filedata.overwrite && hash(fs.readFileSync(filepath)) !== expectedHash);
-                } else {
-                    expectedHash = filedata.toUpperCase();
-                    needsUpdate = !fs.existsSync(filepath) || hash(fs.readFileSync(filepath)) !== expectedHash;
-                }
-
-                if (needsUpdate)
-                    operations.push({
-                        type: 'update',
-                        hash: expectedHash,
-                        relpath,
-                        abspath: filepath
-                    });
-            });
-
+            const release = transaction.validateRelease(manifest.release);
+            const operations = transaction.planRelease(this.root, manifest.release).operations.map(file => ({ type: 'update', hash: file.hash, relpath: file.name, abspath: this.buildPath(file.name) }));
             this.emit('check_success', serverIndex, operations);
-            return {
-                serverIndex,
-                operations
-            };
-        } catch (e) {
-            this.emit('check_fail', serverIndex, e);
-
-            if (serverIndex + 1 < AutoUpdateServers.length) {
-                return await this.check(serverIndex + 1);
-            } else {
-                this.emit('check_fail_all');
-                return null;
-            }
-        }
+            return { serverIndex, operations, release: manifest.release };
+        } catch (error) { this.emit('check_fail', serverIndex, error); this.emit('check_fail_all'); return null; }
     }
-
     async run(checkResult = null) {
-        this.emit('run_start');
-        if (!checkResult)
-            checkResult = await this.check();
-
-        let success;
-        if (checkResult) {
-            success = true;
-
-            if (checkResult.operations.length > 0) {
-                this.emit('prepare_start');
-
-                // Prepare and validate operations
-                for (let operation of checkResult.operations) {
-                    if (operation.type === 'update') {
-                        this.emit('download_start', checkResult.serverIndex, operation.relpath);
-                        operation.data = await this.downloadRaw(checkResult.serverIndex, operation.relpath);
-                        if (operation.hash === hash(operation.data)) {
-                            this.emit('download_finish', checkResult.serverIndex, operation.relpath);
-                        } else {
-                            this.emit('download_error', operation.relpath, operation.hash, hash(operation.data));
-                            success = false;
-                            break;
-                        }
-                    }
-                }
-
-                this.emit('prepare_finish');
-
-                if (success) {
-                    this.emit('execute_start');
-
-                    // All operations have been prepared and validated, so execute them now
-                    for (let operation of checkResult.operations) {
-                        switch (operation.type) {
-                            case 'update': {
-                                this.emit('install_start', operation.relpath);
-                                try {
-                                    forcedirSync(path.dirname(operation.abspath));
-                                    fs.writeFileSync(operation.abspath, operation.data);
-                                    this.emit('install_finish', operation.relpath);
-                                } catch (e) {
-                                    success = false;
-                                    this.emit('install_error', operation.relpath, e);
-                                }
-                                break;
-                            }
-                        }
-                    }
-
-                    this.emit('execute_finish');
-                }
+        this.emit('run_start'); let current = 'update transaction', staging;
+        try {
+            const pending = transaction.getPending(this.root);
+            if (pending) { this.restartRequired = pending.phase !== 'installed'; this.preparedUpdate = pending; this.emit('run_finish', true); return false; }
+            checkResult = checkResult || await this.check();
+            if (!checkResult) { this.emit('run_finish', false); return false; }
+            const release = transaction.validateRelease(checkResult.release);
+            if (!checkResult.operations.length) { this.emit('run_finish', true); return false; }
+            this.emit('prepare_start');
+            staging = transaction.createStagingContext(this.root);
+            const directory = staging.directory;
+            // Fetch the complete release, not merely mismatches. Preparation verifies
+            // every byte independently and captures the current installation baseline.
+            for (const file of release.files) {
+                current = file.name; this.emit('download_start', checkResult.serverIndex, file.name);
+                const bytes = await this.downloadRaw(checkResult.serverIndex, file.name), actual = hash(bytes);
+                if (actual !== file.hash) { this.emit('download_error', file.name, file.hash, actual); throw new Error('Update payload checksum mismatch: ' + file.name); }
+                staging.write(file.name, bytes);
+                this.emit('download_finish', checkResult.serverIndex, file.name);
             }
-        } else {
-            success = false;
-        }
-
-        this.emit('run_finish', success);
-        return checkResult && checkResult.operations && checkResult.operations.length !== 0;
+            this.emit('prepare_finish');
+            let runtimeVerified = false;
+            if (release.files.some(file => file.name === 'runtime.json')) {
+                await require('./runtime-manager.cjs').ensureRuntime({ root: this.root, sourceRoot: directory, allowDownload: true });
+                runtimeVerified = true;
+            }
+            this.preparedUpdate = await this.transaction.prepareTransaction({ root: this.root, sourceRoot: directory, release: checkResult.release, runtimeVerified });
+            this.restartRequired = !!this.preparedUpdate.restartRequired;
+            this.emit('stage_finish', this.preparedUpdate); this.emit('run_finish', true);
+            // No active file changed. The caller must hand off to recovery before
+            // starting the application; never recursively redownload a staged update.
+            return false;
+        } catch (error) { this.emit('install_error', current, error); this.emit('run_finish', false); return false; }
+        finally { if (staging) { const cleanup = staging.cleanup(); if (cleanup.warnings.length) this.emit('stage_cleanup_warning', cleanup.warnings); } }
     }
 }
-
 module.exports = Updater;
+Object.assign(module.exports, transaction);

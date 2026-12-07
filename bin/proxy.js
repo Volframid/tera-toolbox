@@ -28,10 +28,13 @@ function TagFromLanguage(language) {
 
 function LoadProtocolMap(dataFolder, version) {
     const parseMap = require('tera-data-parser').parsers.Map;
+    const TeraProtocol = require('tera-data-parser').protocol;
     const filename = `protocol.${version}.map`;
 
-    // Load base
-    const data = JSON.parse(fs.readFileSync(path.join(dataFolder, 'data.json')));
+    // Load base (reuse shared cached data.json to avoid double 663KB read + JSON.parse)
+    const data = TeraProtocol.loadDataJson
+        ? TeraProtocol.loadDataJson(dataFolder).data
+        : JSON.parse(fs.readFileSync(path.join(dataFolder, 'data.json')));
     let baseMap = data.maps[version] || {};
 
     // Load custom
@@ -223,7 +226,11 @@ class TeraProxy {
                         });
 
                         // Inject / patch proxied servers
-                        const proxy_servers = data.servers.filter(server => !data.servers.some(other_server => other_server.id === server.id && other_server.ip === this.listenIp)).map(server => {
+                        const proxiedIds = new Set();
+                        for (let i = 0; i < data.servers.length; i++) {
+                            if (data.servers[i].ip === this.listenIp) proxiedIds.add(data.servers[i].id);
+                        }
+                        const proxy_servers = data.servers.filter(server => !proxiedIds.has(server.id)).map(server => {
                             let patched_server = Object.assign({}, server);
                             if (!this.config.noslstags)
                                 patched_server.title += TagFromLanguage(client.info.language);

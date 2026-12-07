@@ -50,7 +50,7 @@ let HTTPAgent = new http.Agent({
 });
 let HTTPSAgent = new https.Agent({
     keepAlive: true,
-    rejectUnauthorized: false // temporary fix for Let's Encrypt certificate issues
+    rejectUnauthorized: true
 });
 
 async function autoUpdateFile(file, filepath, url, drmKey, expectedHash = null, receiveAs = "buffer") {
@@ -145,13 +145,11 @@ async function autoUpdateModule(name, root, updateData, updatelog, updatelimit, 
 
             // Check if the file needs to be updated
             let needsUpdate = !fs.existsSync(filepath);
-            let expectedHash = null;
+            const expectedHash = (typeof filedata === 'object' ? filedata.hash : filedata).toUpperCase();
             if (!needsUpdate) {
                 if (typeof filedata === 'object') {
-                    expectedHash = filedata.hash.toUpperCase();
                     needsUpdate = filedata.overwrite && (hash(fs.readFileSync(filepath)) !== expectedHash);
                 } else {
-                    expectedHash = filedata.toUpperCase();
                     needsUpdate = (hash(fs.readFileSync(filepath)) !== expectedHash);
                 }
             }
@@ -216,6 +214,11 @@ async function autoUpdate(moduleBase, updatelog, updatelimit) {
             do {
                 moduleConfigChanged = false;
                 let updateData = JSON.parse(fs.readFileSync(path.join(moduleInfo.path, 'module.json'), 'utf8'));
+                // These four bundled modules share the reviewed core release channel.
+                // Existing user update/load preferences are still read above.
+                const coreModule = moduleInfo.name && moduleInfo.name.toLowerCase();
+                if (Object.prototype.hasOwnProperty.call(CoreModules, coreModule))
+                    updateData = { ...updateData, servers: [CoreModules[coreModule].slice(0, -'module.json'.length)] };
 
                 for (let dependency in updateData["dependencies"]) {
                     // Temporary workaround for migration phase

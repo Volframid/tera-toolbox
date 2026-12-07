@@ -1,5 +1,6 @@
 const path = require("path");
-const exec = require('child_process').exec;
+const { spawn } = require('child_process');
+const GUIBridge = require('./gui-bridge');
 const { app, BrowserWindow, powerMonitor, Tray, Menu, ipcMain, shell } = require("electron");
 const DataFolder = path.join(__dirname, "..", "data");
 const ModuleFolder = path.join(__dirname, "..", "mods");
@@ -81,6 +82,19 @@ async function getInstallableMods(forceRefresh = false) {
 // Proxy Main
 let proxy = null;
 let proxyRunning = false;
+let mainWindowReady = false, mainRenderer = null, startupConfirming = false;
+let finishStartup;
+const startupReady = new Promise(resolve => { finishStartup = resolve; });
+function confirmProductionGui() {
+	if (!mainWindowReady || !gui || !gui.window || mainRenderer !== gui.window.webContents || startupConfirming) return;
+	startupConfirming = true;
+	Promise.resolve().then(() => global.ToolboxProductionStartup.confirmGuiReady()).then(() => finishStartup({ ok: true })).catch(error => {
+		finishStartup({ ok: false, error });
+		console.error('toolbox-upgrade startup confirmation failed: ' + error.message);
+		if (process.env.TOOLBOX_GUI_TEST !== '1') require('electron').dialog.showErrorBox('toolbox-upgrade startup error', error.message);
+		app.exit(1);
+	});
+}
 function _StartProxy(ModuleFolder, ProxyConfig) {
 	if (proxy || proxyRunning)
 		return false;
@@ -107,6 +121,11 @@ function _StartProxy(ModuleFolder, ProxyConfig) {
 async function StartProxy(ModuleFolder, ProxyConfig) {
 	if (proxy || proxyRunning)
 		return false;
+
+	if (process.env.TOOLBOX_GUI_TEST === '1') throw Error('Proxy start is disabled during GUI validation.');
+	const startup = await startupReady;
+	if (!startup.ok) throw startup.error;
+	require('./native-gate.cjs').assertReady();
 
 	if (ProxyConfig.noupdate) {
 		console.warn(mui.get("loader-gui/warning-noupdate-1"));
@@ -196,7 +215,8 @@ process.on("SIGINT", cleanExit);
 process.on("SIGTERM", cleanExit);
 
 // IPC
-ipcMain.on("init", (event, _) => {
+GUIBridge.on("init", (event, _) => {
+	if (gui && gui.window && event.sender === gui.window.webContents) { mainRenderer = event.sender; confirmProductionGui(); }
 	event.sender.send("set config", config);
 	event.sender.send("proxy running", false);
 	event.sender.send("is admin", global.TeraProxy.IsAdmin);
@@ -218,7 +238,7 @@ ipcMain.on("init", (event, _) => {
 	}
 });
 
-ipcMain.on("start proxy", (event, _) => {
+GUIBridge.on("start proxy", (event, _) => {
 	if (proxy || proxyRunning)
 		return;
 
@@ -226,10 +246,10 @@ ipcMain.on("start proxy", (event, _) => {
 	console.log(mui.get("loader-gui/proxy-starting"));
 	StartProxy(ModuleFolder, config).then((result) => {
 		event.sender.send("proxy running", result);
-	});
+	}).catch(error => { event.sender.send("proxy running", false); showError(String(error.message || error)); });
 });
 
-ipcMain.on("stop proxy", (event, _) => {
+GUIBridge.on("stop proxy", (event, _) => {
 	if (!proxy || !proxyRunning)
 		return;
 
@@ -240,53 +260,64 @@ ipcMain.on("stop proxy", (event, _) => {
 	});
 });
 
-ipcMain.on("get config", (event, _) => {
+GUIBridge.on("get config", (event, _) => {
 	event.sender.send("set config", config);
 });
 
-ipcMain.on("set config", (_, newConfig) => {
-	config = newConfig;
+GUIBridge.on("set config", (event, newConfig) => {
+	config = GUIBridge.checkedConfig(newConfig, config);
 	SaveConfiguration(config);
+	event.sender.send("set config", config);
 });
 
-ipcMain.on("get mods", (event, _) => {
+GUIBridge.on("get mods", (event, _) => {
 	event.sender.send("set mods", listModuleInfos(ModuleFolder));
 });
 
-ipcMain.on("get installable mods", (event, _) => {
+GUIBridge.on("get installable mods", (event, _) => {
+	if (process.env.TOOLBOX_GUI_TEST === '1') { event.sender.send("error", "Module downloads are disabled during GUI validation."); return; }
 	getInstallableMods(true).then(mods => event.sender.send("set installable mods", mods));
 });
 
-ipcMain.on("install mod", (event, modInfo) => {
+GUIBridge.on("install mod", (event, modInfo) => {
+	if (process.env.TOOLBOX_GUI_TEST === '1') throw Error("Module installation is disabled during GUI validation.");
+	if (!modInfo || typeof modInfo.name !== "string") throw Error("Invalid module installation request.");
 	installModule(ModuleFolder, modInfo);
 	console.log(mui.get("loader-gui/mod-installed", { "name": modInfo.name }));
 	getInstallableMods().then(mods => event.sender.send("set installable mods", mods));
 });
 
-ipcMain.on("toggle mod load", (event, modInfo) => {
+GUIBridge.on("toggle mod load", (event, modInfo) => {
+	modInfo = GUIBridge.installedModule(modInfo, ModuleFolder);
 	toggleLoad(modInfo);
 	console.log(mui.get("loader-gui/mod-load-toggled", { "enabled": modInfo.disabled, "name": modInfo.rawName }));
 	event.sender.send("set mods", listModuleInfos(ModuleFolder));
 });
 
-ipcMain.on("toggle mod autoupdate", (event, modInfo) => {
+GUIBridge.on("toggle mod autoupdate", (event, modInfo) => {
+	modInfo = GUIBridge.installedModule(modInfo, ModuleFolder);
 	toggleAutoUpdate(modInfo);
 	console.log(mui.get("loader-gui/mod-updates-toggled", { "updatesEnabled": modInfo.disableAutoUpdate, "name": modInfo.rawName }));
 	event.sender.send("set mods", listModuleInfos(ModuleFolder));
 });
 
-ipcMain.on("uninstall mod", (event, modInfo) => {
+GUIBridge.on("uninstall mod", (event, modInfo) => {
+	modInfo = GUIBridge.installedModule(modInfo, ModuleFolder);
 	uninstallModule(modInfo);
 	console.log(mui.get("loader-gui/mod-uninstalled", { "name": modInfo.rawName }));
 	event.sender.send("set mods", listModuleInfos(ModuleFolder));
 });
 
-ipcMain.on("show mods folder", () => {
+GUIBridge.on("show mods folder", () => {
 	shell.openPath(ModuleFolder);
 });
 
-ipcMain.on("open in notepad", (event, str) => {
-	exec(`notepad "${str}"`)
+GUIBridge.on("open in notepad", (event, str) => {
+    if (typeof str !== 'string') throw Error('Invalid module document.');
+    const info = listModuleInfos(ModuleFolder).find(info => info.readmePath === str);
+    if (!info || !require('fs').statSync(str).isFile()) throw Error('Unknown module document.');
+    const child = spawn('notepad.exe', [str], { windowsHide: true, shell: false });
+    child.on('error', error => showError(error.message));
 });
 
 // GUI
@@ -298,6 +329,7 @@ class TeraProxyGUI {
 
 	show() {
 		if (this.window !== null) {
+			if (process.env.TOOLBOX_GUI_TEST === '1') return;
 			this.window.show();
 			if (this.window.isMinimized())
 				this.window.restore();
@@ -306,7 +338,7 @@ class TeraProxyGUI {
 		}
 
 		// Migration
-		Migration();
+		// Production updates migrate the public graph transactionally; preserve existing user modules.
 
 		// Load configuration
 		config = LoadConfiguration();
@@ -339,8 +371,9 @@ class TeraProxyGUI {
 		// Initialize main window
 		const guiRoot = (() => { try { return require('../data/ui-customizations/resolve-ui.js')(__dirname); } catch (_) { return path.join(__dirname, 'gui'); } })();
 		const guiIcon = path.join(__dirname, 'gui', 'assets', 'icon.ico')
+		mainWindowReady = false; mainRenderer = null;
 		this.window = new BrowserWindow({
-			title: "TERA Toolbox",
+			title: "toolbox-upgrade",
 			width: config?.gui?.width || 743,
 			height: config?.gui?.height || 514,
 			minWidth: 743,
@@ -352,17 +385,21 @@ class TeraProxyGUI {
 			centered: true,
 			show: false,
 			webPreferences: {
-				nodeIntegration: true,
-				enableRemoteModule: true,
+				nodeIntegration: false,
+				contextIsolation: true,
+				sandbox: true,
+				preload: path.join(__dirname, "gui-preload.js"),
 				devTools: false,
 				spellcheck: false
 			}
 		});
+		GUIBridge.register(this.window, path.join(guiRoot, "main.html"), () => config);
 		this.window.loadFile(path.join(guiRoot, "main.html"));
 		//this.window.webContents.openDevTools();
 
 		this.window.once("ready-to-show", () => {
-			this.window.show();
+			mainWindowReady = true; confirmProductionGui();
+			if (process.env.TOOLBOX_GUI_TEST !== "1") this.window.show();
 			if (config?.gui?.maximized) this.window.maximize();
 		});
 
@@ -400,18 +437,21 @@ class TeraProxyGUI {
 		const nodeConsole = require("console");
 		console = new nodeConsole.Console(process.stdout, process.stderr);
 
-		const old_stdout = process.stdout.write;
+		const old_stdout = process.stdout.write.bind(process.stdout);
 		process.stdout.write = function (msg, ...args) {
-			old_stdout(msg, ...args);
-			log(msg, "log");
+			const result = old_stdout(msg, ...args);
+			log(typeof msg === "string" ? msg : Buffer.from(msg.buffer, msg.byteOffset, msg.byteLength).toString(), "log");
+			return result;
 		};
-		const old_stderr = process.stderr.write;
+		const old_stderr = process.stderr.write.bind(process.stderr);
 		process.stderr.write = function (msg, ...args) {
-			old_stderr(msg, ...args);
-			if(msg.startsWith("warn:"))
-				log(msg.replace("warn:", ""), "warn");
+			const result = old_stderr(msg, ...args);
+			const text = typeof msg === "string" ? msg : Buffer.from(msg.buffer, msg.byteOffset, msg.byteLength).toString();
+			if(text.startsWith("warn:"))
+				log(text.replace("warn:", ""), "warn");
 			else 
-				log(msg, "error");
+				log(text, "error");
+			return result;
 		};
 
 		// Start periodic update check

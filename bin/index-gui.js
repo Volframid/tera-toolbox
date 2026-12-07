@@ -6,6 +6,10 @@ const SupportURL = 'https://github.com/Volframid/tera-toolbox/issues';
 
 const { app } = require('electron');
 const path = require('path');
+if (!global.ToolboxProductionStartup) {
+    require('./production-bootstrap.cjs').startProduction();
+    return;
+}
 
 // Utility
 function dialogAndQuit(data) {
@@ -36,12 +40,15 @@ function showSplashScreen() {
             resizable: false,
             show: false,
             webPreferences: {
-                nodeIntegration: true,
-                enableRemoteModule: true,
+                nodeIntegration: false,
+                contextIsolation: true,
+                sandbox: true,
+                preload: path.join(__dirname, "gui-preload.js"),
                 devTools: false
             }
         });
 
+        require('./gui-bridge').register(SplashScreen, path.join(guiRoot, 'splash.html'), () => require('./config').loadConfig());
         SplashScreen.loadFile(path.join(guiRoot, 'splash.html'));
         SplashScreen.once('ready-to-show', () => SplashScreen.show());
         SplashScreenShowTime = Date.now();
@@ -207,7 +214,7 @@ async function run() {
 }
 
 function main() {
-    if (noselfupdate) {
+    if (noselfupdate || global.ToolboxProductionStartup.updateId) {
         run();
     } else {
         // Show splash screen

@@ -1,16 +1,17 @@
 'use strict';
 
-const { remote, ipcRenderer, shell } = require('electron');
-const { TeraToolboxMUI, LanguageNames } = require('tera-toolbox-mui');
-const fs = require('fs');
+const bridge = window.ToolboxBridge, ipcRenderer = bridge.ipc;
+const LanguageNames = bridge.bootstrap.languages;
+const shell = { openExternal: url => bridge.openExternal(url) };
 const appearance = window.ToolboxAppearance;
 const locale = window.ToolboxLocale, t = locale.t;
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
 const state = { page: 'modules', discover: false, mods: [], available: [], catalog: 'idle',
   config: null, running: false, starting: false, stopping: false, busy: false, pending: false,
-  updateAvailable: false, logs: [], logTimer: null, actionTimer: null, toastTimer: null, view: 'list' };
-let mui = new TeraToolboxMUI('en'), lastFocus = null;
+  updateAvailable: false, logs: [], warningCount: 0, logTimer: null, actionTimer: null, toastTimer: null, view: 'list' };
+let logSeq = 0;
+let lastFocus = null;
 let backgroundSelection = 0;
 
 function node(tag, className, text) {
@@ -19,17 +20,26 @@ function node(tag, className, text) {
   if (text != null) value.textContent = String(text);
   return value;
 }
+const iconTemplates = Object.create(null);
 function icon(name) {
-  const svg = document.createElementNS(NS, 'svg'), use = document.createElementNS(NS, 'use');
-  use.setAttribute('href', '#i-' + name); svg.setAttribute('aria-hidden', 'true'); svg.appendChild(use); return svg;
+  let tmpl = iconTemplates[name];
+  if (!tmpl) {
+    tmpl = document.createElementNS(NS, 'svg');
+    const use = document.createElementNS(NS, 'use');
+    use.setAttribute('href', '#i-' + name);
+    tmpl.setAttribute('aria-hidden', 'true');
+    tmpl.appendChild(use);
+    iconTemplates[name] = tmpl;
+  }
+  return tmpl.cloneNode(true);
 }
 function button(text, className, callback) {
   const value = node('button', className, text); value.type = 'button'; value.addEventListener('click', callback); return value;
 }
-function clear(value) { while (value.firstChild) value.removeChild(value.firstChild); }
+function clear(value) { value.textContent = ''; }
 function nameOf(mod) { return String(mod.options && (mod.options.guiName || mod.options.cliName) || mod.rawName || mod.name || t('Unnamed module')); }
 function friendlyError(error) { return t(error && error.message || String(error)); }
-function translate(key, fallback) { try { return mui.get(key); } catch (_) { return fallback; } }
+function translate(key, fallback) { return key === 'gui/main/static/tabs/credits/content' ? bridge.bootstrap.credits[locale.language] || fallback : fallback; }
 function toast(text) {
   $('toast').textContent = text; $('toast').hidden = false;
   clearTimeout(state.toastTimer); state.toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5500);
@@ -79,7 +89,7 @@ function toggleProxy() {
   if (!state.config || state.starting || state.stopping) return;
   if (state.running) { state.stopping = true; setProxy(); ipcRenderer.send('stop proxy'); }
   else {
-    if (state.config.gui.cleanstart) { state.logs = []; renderLogs(); }
+    if (state.config.gui.cleanstart) { state.logs = []; state.warningCount = 0; renderLogs(); }
     state.starting = true; setProxy(); setPage('console'); ipcRenderer.send('start proxy');
   }
 }
@@ -131,37 +141,94 @@ function matches(mod) {
 function emptyModules(title, description) {
   const empty = node('div', 'empty-state'); empty.appendChild(icon('box')); empty.appendChild(node('strong', '', title)); empty.appendChild(node('p', '', description)); $('module-list').appendChild(empty);
 }
+const moduleCollator = new Intl.Collator();
+let lastModMeta = null;
+let lastModSnap = null;
+function isModulesRenderUnchanged(source, discover, search, filter) {
+  if (!lastModMeta || !lastModSnap) return false;
+  if (lastModMeta.discover !== discover || lastModMeta.search !== search || lastModMeta.filter !== filter ||
+      lastModMeta.busy !== state.busy || lastModMeta.catalog !== state.catalog || lastModMeta.lang !== locale.language ||
+      lastModSnap.length !== source.length) return false;
+  for (let i = 0; i < source.length; i++) {
+    const m = source[i], s = lastModSnap[i];
+    const opt = m.options;
+    if (m.name !== s.name || m.rawName !== s.rawName ||
+        (opt ? opt.guiName : undefined) !== s.guiName || (opt ? opt.cliName : undefined) !== s.cliName ||
+        !!m.disabled !== s.disabled || !!m.disableAutoUpdate !== s.disableAutoUpdate ||
+        !!m.isCoreModule !== s.isCoreModule || m.compatibility !== s.compatibility ||
+        m.version !== s.version || m.author !== s.author || m.description !== s.description) return false;
+  }
+  return true;
+}
+function saveModulesRenderSnapshot(source, discover, search, filter) {
+  lastModMeta = { discover, search, filter, busy: state.busy, catalog: state.catalog, lang: locale.language };
+  const snap = new Array(source.length);
+  for (let i = 0; i < source.length; i++) {
+    const m = source[i], opt = m.options;
+    snap[i] = {
+      name: m.name, rawName: m.rawName,
+      guiName: opt ? opt.guiName : undefined, cliName: opt ? opt.cliName : undefined,
+      disabled: !!m.disabled, disableAutoUpdate: !!m.disableAutoUpdate, isCoreModule: !!m.isCoreModule,
+      compatibility: m.compatibility, version: m.version, author: m.author, description: m.description
+    };
+  }
+  lastModSnap = snap;
+}
 function renderModules() {
-  const list = $('module-list'); clear(list); closeMenu();
+  const list = $('module-list'); closeMenu();
   list.classList.toggle('grid-view', state.view === 'grid');
   const source = state.discover ? state.available : state.mods;
-  const items = source.filter(matches).slice().sort((a, b) => Number(!!a.isCoreModule) - Number(!!b.isCoreModule) || nameOf(a).localeCompare(nameOf(b)));
-  $('status-column').textContent = state.discover ? '' : t('STATUS'); $('update-column').textContent = state.discover ? '' : t('AUTO UPDATE');
-  for (const mod of items) {
+  const search = $('module-search').value.toLowerCase().trim();
+  const filter = $('module-filter').value;
+  const discover = state.discover;
+  if (list.firstChild !== null && isModulesRenderUnchanged(source, discover, search, filter)) {
+    renderUpdateState();
+    return;
+  }
+  saveModulesRenderSnapshot(source, discover, search, filter);
+  clear(list);
+  const decorated = [];
+  for (let i = 0; i < source.length; i++) {
+    const mod = source[i];
+    const displayName = nameOf(mod);
+    if (search && !(displayName + ' ' + (mod.name || '') + ' ' + (mod.description || '') + ' ' + (mod.author || '')).toLowerCase().includes(search)) continue;
+    if (!discover && filter !== 'all') {
+      if (filter === 'enabled' && mod.disabled) continue;
+      if (filter === 'disabled' && !mod.disabled) continue;
+      if (filter === 'updates-off' && !mod.disableAutoUpdate) continue;
+    }
+    decorated.push({ mod, displayName, core: mod.isCoreModule ? 1 : 0 });
+  }
+  decorated.sort((a, b) => a.core - b.core || moduleCollator.compare(a.displayName, b.displayName));
+  $('status-column').textContent = discover ? '' : t('STATUS'); $('update-column').textContent = discover ? '' : t('AUTO UPDATE');
+  const fragment = document.createDocumentFragment();
+  for (let i = 0; i < decorated.length; i++) {
+    const { mod, displayName } = decorated[i];
     const row = node('div', 'module-row'); row.dataset.name = String(mod.name || mod.rawName || '');
     const identity = node('div', 'module-identity'), image = node('div', 'module-icon'); image.appendChild(icon(moduleIcon(mod))); identity.appendChild(image);
-    const copy = node('div', 'module-copy'), title = node('div', 'module-name', nameOf(mod)); title.title = nameOf(mod);
+    const copy = node('div', 'module-copy'), title = node('div', 'module-name', displayName); title.title = displayName;
     const description = node('div', 'module-description', mod.description || (mod.isCoreModule ? t('Core Toolbox module') : t('Toolbox module'))); description.title = String(mod.description || '');
     copy.appendChild(title); copy.appendChild(description); identity.appendChild(copy); row.appendChild(identity);
-    if (state.discover) {
+    if (discover) {
       const install = button(t('Install'), 'button primary install-button', () => startAction('install mod', mod)); install.disabled = state.busy; row.appendChild(install);
-      const details = button('', 'icon-button module-menu', event => showModuleMenu(mod, event.currentTarget)); details.appendChild(icon('more')); details.setAttribute('aria-label', t('{name} details', { name: nameOf(mod) })); row.appendChild(details);
+      const details = button('', 'icon-button module-menu', event => showModuleMenu(mod, event.currentTarget)); details.appendChild(icon('more')); details.setAttribute('aria-label', t('{name} details', { name: displayName })); row.appendChild(details);
     } else {
       const compatible = mod.compatibility === 'compatible';
       const status = button('', 'module-status' + (mod.disabled ? ' disabled' : '') + (!compatible ? ' unsupported' : ''), () => startAction('toggle mod load', mod));
       const dot = node('span', 'status-dot'); status.appendChild(dot); status.appendChild(node('span', '', mod.isCoreModule ? t('Core') : !compatible ? t('Legacy') : mod.disabled ? t('Disabled') : t('Enabled')));
       status.disabled = state.busy || !!mod.isCoreModule || !compatible;
       status.title = mod.isCoreModule ? t('Required Toolbox module') : t('Configured load preference; changes apply at the next Toolbox start.');
-      status.setAttribute('aria-label', t('Toggle loading for {name}', { name: nameOf(mod) })); status.setAttribute('aria-pressed', String(!mod.disabled)); row.appendChild(status);
+      status.setAttribute('aria-label', t('Toggle loading for {name}', { name: displayName })); status.setAttribute('aria-pressed', String(!mod.disabled)); row.appendChild(status);
       if (compatible && !mod.isCoreModule) {
-        const update = button('', 'switch', () => startAction('toggle mod autoupdate', mod)); update.setAttribute('role', 'switch'); update.setAttribute('aria-checked', String(!mod.disableAutoUpdate)); update.setAttribute('aria-label', t('Automatic updates for {name}', { name: nameOf(mod) })); update.title = t('Automatic module updates'); update.disabled = state.busy; row.appendChild(update);
+        const update = button('', 'switch', () => startAction('toggle mod autoupdate', mod)); update.setAttribute('role', 'switch'); update.setAttribute('aria-checked', String(!mod.disableAutoUpdate)); update.setAttribute('aria-label', t('Automatic updates for {name}', { name: displayName })); update.title = t('Automatic module updates'); update.disabled = state.busy; row.appendChild(update);
       } else row.appendChild(node('span', 'switch-label', mod.isCoreModule ? t('Managed') : '—'));
-      const more = button('', 'icon-button module-menu', event => showModuleMenu(mod, event.currentTarget)); more.appendChild(icon('more')); more.setAttribute('aria-label', t('Actions for {name}', { name: nameOf(mod) })); more.disabled = state.busy; row.appendChild(more);
+      const more = button('', 'icon-button module-menu', event => showModuleMenu(mod, event.currentTarget)); more.appendChild(icon('more')); more.setAttribute('aria-label', t('Actions for {name}', { name: displayName })); more.disabled = state.busy; row.appendChild(more);
     }
-    list.appendChild(row);
+    fragment.appendChild(row);
   }
-  if (!items.length) emptyModules(state.discover && state.catalog === 'loading' ? t('Finding modules...') : t('No modules to show'), state.discover && state.catalog === 'loading' ? t('Loading the Toolbox module catalog.') : state.discover && state.catalog === 'error' ? t('The catalog could not be loaded. Check your connection and try Refresh.') : t('Try a different search or filter.'));
-  $('module-count').textContent = t(items.length !== source.length ? '{count} of {total} modules' : items.length === 1 ? '{count} module' : '{count} modules', { count: items.length, total: source.length });
+  if (decorated.length) list.appendChild(fragment);
+  else emptyModules(discover && state.catalog === 'loading' ? t('Finding modules...') : t('No modules to show'), discover && state.catalog === 'loading' ? t('Loading the Toolbox module catalog.') : discover && state.catalog === 'error' ? t('The catalog could not be loaded. Check your connection and try Refresh.') : t('Try a different search or filter.'));
+  $('module-count').textContent = t(decorated.length !== source.length ? '{count} of {total} modules' : decorated.length === 1 ? '{count} module' : '{count} modules', { count: decorated.length, total: source.length });
   renderUpdateState();
 }
 function renderUpdateState() {
@@ -180,49 +247,229 @@ function setCatalog(discover, refresh) {
 function renderOverview() {
   $('overview-status').textContent = state.starting ? t('Starting') : state.stopping ? t('Stopping') : state.running ? t('Running') : t('Stopped');
   $('overview-status-note').textContent = state.running ? t('Proxy is active.') : t('Ready when you are.');
-  $('overview-modules').textContent = String(state.mods.length);
-  $('overview-enabled').textContent = t('{count} configured to load.', { count: state.mods.filter(mod => !mod.disabled).length });
+  const mods = state.mods;
+  let enabledCount = 0, eligibleCount = 0, autoUpdateCount = 0;
+  for (let i = 0; i < mods.length; i++) {
+    const mod = mods[i];
+    if (!mod.disabled) enabledCount++;
+    if (!mod.isCoreModule && mod.compatibility === 'compatible') {
+      eligibleCount++;
+      if (!mod.disableAutoUpdate) autoUpdateCount++;
+    }
+  }
+  $('overview-modules').textContent = String(mods.length);
+  $('overview-enabled').textContent = t('{count} configured to load.', { count: enabledCount });
   $('overview-updates').textContent = !state.config ? '—' : state.config.noupdate ? t('Off') : t('On');
-  const eligible = state.mods.filter(mod => !mod.isCoreModule && mod.compatibility === 'compatible');
-  $('overview-update-note').textContent = t('{count} of {total} modules allow automatic updates.', { count: eligible.filter(mod => !mod.disableAutoUpdate).length, total: eligible.length });
+  $('overview-update-note').textContent = t('{count} of {total} modules allow automatic updates.', { count: autoUpdateCount, total: eligibleCount });
   if (state.page !== 'overview') return;
   const recent = $('recent-activity'); clear(recent);
-  if (!state.logs.length) recent.appendChild(node('p', 'quiet-empty', t('Activity appears here when Toolbox writes to the console.')));
-  for (const entry of state.logs.slice(-6).reverse()) { const row = node('div', 'recent-row ' + entry.type); row.appendChild(node('time', '', entry.time)); row.appendChild(node('span', '', entry.text)); recent.appendChild(row); }
+  if (!state.logs.length) { recent.appendChild(node('p', 'quiet-empty', t('Activity appears here when Toolbox writes to the console.'))); return; }
+  const fragment = document.createDocumentFragment();
+  const start = Math.max(0, state.logs.length - 6);
+  for (let i = state.logs.length - 1; i >= start; i--) {
+    const entry = state.logs[i], row = node('div', 'recent-row ' + entry.type);
+    row.appendChild(node('time', '', entry.time)); row.appendChild(node('span', '', entry.text)); fragment.appendChild(row);
+  }
+  recent.appendChild(fragment);
 }
-function logTime(date) { return [date.getHours(), date.getMinutes(), date.getSeconds()].map(n => String(n).padStart(2, '0')).join(':'); }
-let renderedLogs = [], renderedLogKey = '';
+let lastLogSec = -1, lastLogTimeStr = '';
+function currentLogTime() {
+  const now = Date.now();
+  const sec = Math.floor(now / 1000);
+  if (sec !== lastLogSec) {
+    lastLogSec = sec;
+    const d = new Date(now);
+    const h = d.getHours(), m = d.getMinutes(), s = d.getSeconds();
+    lastLogTimeStr = (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  return lastLogTimeStr;
+}
+let renderedLogs = [], renderedLogKey = '', renderedFirstSeq = -1, renderedLastSeq = -1, renderedCount = 0;
+const logRowPool = [];
+let logScrollRaf = 0;
+function scheduleLogScroll(container) {
+  if (logScrollRaf) return;
+  logScrollRaf = requestAnimationFrame(() => {
+    logScrollRaf = 0;
+    if ($('log-follow').checked) container.scrollTop = container.scrollHeight;
+  });
+}
+function acquireLogRow(entry, timestamps) {
+  let row = logRowPool.pop();
+  if (!row) {
+    row = document.createElement('div');
+    const timeEl = document.createElement('time');
+    const timeText = document.createTextNode(entry.time);
+    timeEl.appendChild(timeText);
+    const msgEl = document.createElement('span');
+    const msgText = document.createTextNode(entry.text);
+    msgEl.appendChild(msgText);
+    row.className = 'log-row ' + entry.type;
+    if (timestamps) row.appendChild(timeEl);
+    row.appendChild(msgEl);
+    row._type = entry.type;
+    row._timeEl = timeEl;
+    row._timeText = timeText;
+    row._timeStr = entry.time;
+    row._msgEl = msgEl;
+    row._msgText = msgText;
+    row._msgStr = entry.text;
+    row._hasTime = timestamps;
+    return row;
+  }
+  updateLogRow(row, entry, timestamps);
+  return row;
+}
+function updateLogRow(row, entry, timestamps) {
+  if (row._type !== entry.type) {
+    row._type = entry.type;
+    row.className = 'log-row ' + entry.type;
+  }
+  if (timestamps) {
+    if (!row._hasTime) {
+      row.insertBefore(row._timeEl, row._msgEl);
+      row._hasTime = true;
+    }
+    if (row._timeStr !== entry.time) {
+      row._timeStr = entry.time;
+      row._timeText.data = entry.time;
+    }
+  } else if (row._hasTime) {
+    row.removeChild(row._timeEl);
+    row._hasTime = false;
+  }
+  if (row._msgStr !== entry.text) {
+    row._msgStr = entry.text;
+    row._msgText.data = entry.text;
+  }
+}
+function releaseLogRow(row) {
+  if (logRowPool.length < 2000) logRowPool.push(row);
+}
 function addLog(data, type) {
-  const date = new Date(), level = ['error', 'warn'].includes(type) ? type : 'log';
-  const raw = String(data == null ? '' : data).replace(/\u001b\[[0-9;]*m/g, '').replace(/\r\n/g, '\n').trimEnd();
+  const level = (type === 'error' || type === 'warn') ? type : 'log';
+  let raw = String(data == null ? '' : data);
+  if (raw.indexOf('\u001b') !== -1) raw = raw.replace(/\u001b\[[0-9;]*m/g, '');
+  if (raw.indexOf('\r') !== -1) raw = raw.replace(/\r\n/g, '\n');
+  raw = raw.trimEnd();
   if (!raw) return;
-  state.logs.push({ text: raw, type: level, time: logTime(date) });
-  if (state.logs.length > 2000) state.logs.splice(0, state.logs.length - 2000);
+  const entry = { seq: ++logSeq, text: raw, lower: null, type: level, time: currentLogTime() };
+  state.logs.push(entry);
+  if (level !== 'log') state.warningCount++;
+  const overflow = state.logs.length - 2000;
+  if (overflow > 0) {
+    for (let i = 0; i < overflow; i++) if (state.logs[i].type !== 'log') state.warningCount--;
+    state.logs.splice(0, overflow);
+  }
   if (state.logTimer === null) state.logTimer = setTimeout(() => {
     state.logTimer = null;
-    const count = state.logs.filter(entry => entry.type !== 'log').length; $('warning-count').hidden = !count; $('warning-count').textContent = String(count);
+    const count = state.warningCount > 0 ? state.warningCount : 0;
+    const badge = $('warning-count'); badge.hidden = !count; badge.textContent = String(count);
     if (!document.hidden && state.page === 'console') renderLogs();
     if (!document.hidden && state.page === 'overview') renderOverview();
   }, 160);
 }
+function syncLogRowsInPlace(container, rows, timestamps) {
+  const nextLen = rows.length;
+  let i = 0;
+  let child = container.firstChild;
+  while (child !== null && i < nextLen) {
+    updateLogRow(child, rows[i], timestamps);
+    child = child.nextSibling;
+    i++;
+  }
+  if (i < nextLen) {
+    const fragment = document.createDocumentFragment();
+    for (; i < nextLen; i++) {
+      fragment.appendChild(acquireLogRow(rows[i], timestamps));
+    }
+    container.appendChild(fragment);
+  } else if (child !== null) {
+    let tail = container.lastChild;
+    while (tail !== null) {
+      const prev = tail === child ? null : tail.previousSibling;
+      container.removeChild(tail);
+      releaseLogRow(tail);
+      if (tail === child) break;
+      tail = prev;
+    }
+  }
+}
 function renderLogs() {
   const query = $('log-search').value.toLowerCase(), filter = $('log-filter').value;
-  const rows = state.logs.filter(entry => (filter === 'all' || entry.type === filter) && entry.text.toLowerCase().includes(query));
-  const container = $('log-contents'), top = container.scrollTop;
+  const container = $('log-contents');
+  const follow = $('log-follow').checked;
+  const top = follow ? 0 : container.scrollTop;
   const timestamps = !state.config || state.config.gui.logtimes;
-  const key = JSON.stringify([query, filter, timestamps]);
-  const first = rows.length ? renderedLogs.indexOf(rows[0]) : -1;
-  let retained = first < 0 ? 0 : renderedLogs.length - first;
-  if (key !== renderedLogKey || !retained || retained > rows.length || renderedLogs[renderedLogs.length - 1] !== rows[retained - 1]) {
-    clear(container); retained = 0;
-  } else {
-    for (let i = 0; i < first; i++) container.removeChild(container.firstChild);
+  const key = query + '\0' + filter + '\0' + (timestamps ? '1' : '0');
+  const logs = state.logs;
+  const total = logs.length;
+
+  // O(new) recycled fast path for unfiltered console
+  if (!query && filter === 'all') {
+    let retained = 0;
+    let incremental = false;
+    if (key === renderedLogKey && renderedCount > 0 && total > 0 && container.children.length === renderedCount) {
+      const evicted = logs[0].seq - renderedFirstSeq;
+      if (evicted >= 0 && evicted < renderedCount) {
+        const keep = renderedCount - evicted;
+        if (keep <= total && logs[keep - 1].seq === renderedLastSeq) {
+          incremental = true;
+          retained = keep;
+          const newCount = total - retained;
+          if (evicted > 0 || newCount > 0) {
+            const reuse = evicted < newCount ? evicted : newCount;
+            const fragment = newCount > 0 ? document.createDocumentFragment() : null;
+            for (let i = 0; i < reuse; i++) {
+              const row = container.firstChild;
+              container.removeChild(row);
+              updateLogRow(row, logs[retained + i], timestamps);
+              fragment.appendChild(row);
+            }
+            for (let i = reuse; i < evicted; i++) {
+              const row = container.firstChild;
+              container.removeChild(row);
+              releaseLogRow(row);
+            }
+            for (let i = reuse; i < newCount; i++) {
+              fragment.appendChild(acquireLogRow(logs[retained + i], timestamps));
+            }
+            if (fragment) container.appendChild(fragment);
+          }
+        }
+      }
+    }
+    if (!incremental) {
+      syncLogRowsInPlace(container, logs, timestamps);
+    }
+    if (follow) scheduleLogScroll(container); else container.scrollTop = top;
+    renderedLogKey = key;
+    renderedCount = total;
+    renderedFirstSeq = total ? logs[0].seq : -1;
+    renderedLastSeq = total ? logs[total - 1].seq : -1;
+    renderedLogs = [];
+    $('log-count').textContent = t('{count} of {total} entries', { count: total, total });
+    return;
   }
-  const fragment = document.createDocumentFragment();
-  for (let i = retained; i < rows.length; i++) { const entry = rows[i], row = node('div', 'log-row ' + entry.type); if (timestamps) row.appendChild(node('time', '', entry.time)); row.appendChild(node('span', '', entry.text)); fragment.appendChild(row); }
-  container.appendChild(fragment); container.scrollTop = $('log-follow').checked ? container.scrollHeight : top;
-  renderedLogs = rows; renderedLogKey = key;
-  $('log-count').textContent = t('{count} of {total} entries', { count: rows.length, total: state.logs.length });
+
+  const rows = [];
+  for (let i = 0; i < total; i++) {
+    const entry = logs[i];
+    if (filter !== 'all' && entry.type !== filter) continue;
+    if (query) {
+      let lower = entry.lower;
+      if (lower === null || lower === undefined) {
+        lower = entry.text.toLowerCase();
+        entry.lower = lower;
+      }
+      if (lower.indexOf(query) === -1) continue;
+    }
+    rows.push(entry);
+  }
+  syncLogRowsInPlace(container, rows, timestamps);
+  if (follow) scheduleLogScroll(container); else container.scrollTop = top;
+  renderedLogs = rows; renderedLogKey = key; renderedCount = 0; renderedFirstSeq = -1; renderedLastSeq = -1;
+  $('log-count').textContent = t('{count} of {total} entries', { count: rows.length, total });
 }
 const SETTINGS = [
   { title: 'Appearance & window', rows: [
@@ -253,7 +500,7 @@ const SETTINGS = [
 ];
 function applyLanguage(value) {
   const selected = locale.setLanguage(value);
-  try { mui = new TeraToolboxMUI(selected); } catch (_) {}
+  // Main owns Toolbox MUI; local UI messages use the selected language.
   renderSettings(); renderModules(); setProxy(); renderLogs();
 }
 function saveSetting(key, value, gui) {
@@ -261,7 +508,7 @@ function saveSetting(key, value, gui) {
   const next = { ...state.config, gui: { ...state.config.gui } };
   if (gui) next.gui[key] = value; else next[key] = value;
   state.config = next; document.body.classList.toggle('logo-static', !next.gui.animatedLogo);
-  try { appearance.apply(next.gui, remote.getCurrentWindow()); } catch (error) { toast(friendlyError(error)); }
+  try { appearance.apply(next.gui, bridge.window); } catch (error) { toast(friendlyError(error)); }
   ipcRenderer.send('set config', next);
   if (key === 'uilanguage') { applyLanguage(value); return; }
   motion(); renderSettings(); renderUpdateState(); renderOverview(); if (state.page === 'console') renderLogs();
@@ -303,9 +550,9 @@ function renderSettings() {
           const request = ++backgroundSelection, picker = event.currentTarget;
           picker.disabled = true;
           try {
-            const result = await remote.dialog.showOpenDialog(remote.getCurrentWindow(), { title: t('Choose a Toolbox background'), properties: ['openFile'], filters: [{ name: t('Images and videos'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'mp4'] }, { name: t('Images'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }, { name: t('MP4 videos'), extensions: ['mp4'] }] });
-            if (!result.canceled && result.filePaths && result.filePaths[0]) {
-              const selected = await appearance.selectBackground(result.filePaths[0]);
+            const result = await bridge.chooseBackground();
+            if (result) {
+              const selected = await appearance.selectBackground(result);
               if (request === backgroundSelection) saveSetting(key, selected, true);
             }
           } catch (error) { if (request === backgroundSelection) modal(t('Could not load background'), friendlyError(error)); }
@@ -328,10 +575,10 @@ function renderSettings() {
 document.querySelectorAll('[data-page]').forEach(value => value.addEventListener('click', () => setPage(value.dataset.page)));
 document.querySelectorAll('[data-go]').forEach(value => value.addEventListener('click', () => setPage(value.dataset.go)));
 $('startproxy-btn').addEventListener('click', toggleProxy);
-$('minimize-btn').addEventListener('click', () => { const window = remote.getCurrentWindow(); if (state.config && state.config.gui.minimizetotray) window.hide(); else window.minimize(); });
-$('maximize-btn').addEventListener('click', () => { const window = remote.getCurrentWindow(); if (window.isMaximized()) window.unmaximize(); else window.maximize(); });
-$('close-btn').addEventListener('click', () => remote.getCurrentWindow().close());
-$('support-btn').addEventListener('click', () => { try { external(remote.getGlobal('TeraProxy').SupportUrl); } catch (error) { toast(friendlyError(error)); } });
+$('minimize-btn').addEventListener('click', () => { const window = bridge.window; if (state.config && state.config.gui.minimizetotray) window.hide(); else window.minimize(); });
+$('maximize-btn').addEventListener('click', () => { const window = bridge.window; window.toggleMaximized(); });
+$('close-btn').addEventListener('click', () => bridge.window.close());
+$('support-btn').addEventListener('click', () => { try { external(bridge.bootstrap.supportUrl); } catch (error) { toast(friendlyError(error)); } });
 $('info-btn').addEventListener('click', () => {
   const content = node('div'); content.appendChild(node('p', '', t('TERA Toolbox · Graphite interface')));
   const credits = translate('gui/main/static/tabs/credits/content', t('Original Toolbox contributors: Caali, Pinkie Pie and meishu.'));
@@ -347,12 +594,11 @@ $('add-module').addEventListener('click', () => setCatalog(true));
 $('refresh-mods').addEventListener('click', () => { if (state.discover) setCatalog(true, true); else ipcRenderer.send('get mods'); });
 for (const view of ['list', 'grid']) $('view-' + view).addEventListener('click', () => { state.view = view; for (const name of ['list', 'grid']) { $('view-' + name).classList.toggle('selected', view === name); $('view-' + name).setAttribute('aria-pressed', String(view === name)); } renderModules(); });
 $('log-search').addEventListener('input', renderLogs); $('log-filter').addEventListener('change', renderLogs); $('log-follow').addEventListener('change', renderLogs);
-$('clear-logs').addEventListener('click', () => { state.logs = []; $('warning-count').hidden = true; renderLogs(); renderOverview(); });
+$('clear-logs').addEventListener('click', () => { state.logs = []; state.warningCount = 0; $('warning-count').hidden = true; renderLogs(); renderOverview(); });
 $('save-logs').addEventListener('click', async () => {
   const text = state.logs.map(entry => (state.config && state.config.gui.logtimes ? '[' + entry.time + '] ' : '') + entry.text).join('\n') + '\n';
   try {
-    const chosen = await remote.dialog.showSaveDialog({ title: t('Save Toolbox console'), defaultPath: 'toolbox.log', buttonLabel: t('Save log'), filters: [{ name: t('Log files'), extensions: ['log'] }] });
-    if (!chosen.canceled && chosen.filePath) await fs.promises.writeFile(chosen.filePath, text, 'utf8');
+    await bridge.saveLog(text);
   } catch (error) { modal(t('Could not save log'), friendlyError(error)); }
 });
 $('modal-close').addEventListener('click', closeModal);
@@ -388,7 +634,7 @@ ipcRenderer.on('set config', (_, config) => {
   delete state.config.gui.transparency;
   // Retire old native fade and theme names, preserving unrelated preferences and update flags.
   if (gui.theme !== selected || Object.prototype.hasOwnProperty.call(gui, 'transparency')) ipcRenderer.send('set config', state.config);
-  try { appearance.apply(state.config.gui, remote.getCurrentWindow()); } catch (error) { toast(friendlyError(error)); }
+  try { appearance.apply(state.config.gui, bridge.window); } catch (error) { toast(friendlyError(error)); }
   applyLanguage(config.uilanguage);
   document.body.classList.toggle('logo-static', !state.config.gui.animatedLogo);
   motion();
@@ -402,7 +648,7 @@ ipcRenderer.on('set installable mods', (_, mods) => { finishAction(); state.avai
 ipcRenderer.on('log', (_, message, type) => addLog(message, type));
 ipcRenderer.on('error', (_, error) => { finishAction(); if (state.catalog === 'loading') state.catalog = 'error'; renderModules(); modal(t('Toolbox message'), friendlyError(error)); });
 window.addEventListener('beforeunload', () => { clearTimeout(state.logTimer); clearTimeout(state.actionTimer); clearTimeout(state.toastTimer); });
-try { appearance.apply(appearance.saved(), remote.getCurrentWindow()); } catch (_) {}
+try { appearance.apply(appearance.saved(), bridge.window); } catch (_) {}
 renderModules(); renderSettings(); renderLogs(); motion();
 ipcRenderer.send('init');
 ipcRenderer.send('get mods');

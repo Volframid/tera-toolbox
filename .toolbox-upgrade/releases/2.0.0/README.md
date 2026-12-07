@@ -1,0 +1,62 @@
+# toolbox-upgrade
+
+TERA Toolbox with the Graphite interface, maintained by **CEM** and based on [tera-private-toolbox/tera-toolbox](https://github.com/tera-private-toolbox/tera-toolbox). Original component credits and licenses are retained.
+
+![Graphite settings](docs/images/graphite-settings.png)
+
+## Download and run
+
+1. Download **toolbox-upgrade-v2.0.0-windows-x64.zip** from [Releases](https://github.com/Volframid/tera-toolbox/releases). The portable ZIP includes its verified Electron runtime; GitHub's automatic source archives do not.
+2. Extract the entire archive into a writable folder. Run **TeraToolbox.exe** and approve its Windows administrator prompt.
+3. Click **Start Toolbox**, then start your game through its usual launcher. When switching Toolbox installations, close and restart the game so its client interface belongs to the intended installation.
+
+Windows 10 or later, a 64-bit Windows installation and a compatible 64-bit game client are required. **TeraToolbox.exe is the only supported application entry point.** No separate Node.js installation is needed for the portable package. CLI and NoAdmin applications have been retired.
+
+Protocol, server and module compatibility still depend on the game patch and installed modules. A newer JavaScript engine alone does not establish compatibility or promise lower ping, higher FPS or smoother skill transitions.
+
+## Runtime and components
+
+| Component | Bundled target |
+| --- | --- |
+| Electron | 45.6.1, Windows x64 |
+| Node.js supplied by Electron | 24.23.0 |
+| V8 supplied by Electron | 15.6, native module ABI 150 |
+| Default modules | command, library, tera-game-state, external-interface |
+
+Electron provides Node.js and the JavaScript engine together. Installing a newer system Node.js does not upgrade this application. Exact compatible dependency pins, source revisions and license locations are recorded in [BUNDLED_DEPENDENCIES.json](BUNDLED_DEPENDENCIES.json), [runtime.json](runtime.json) and [NOTICE.md](NOTICE.md).
+
+Native assets are checked before Toolbox starts. The optimized cipher is selected only when the CPU and operating system support its required instructions; a verified generic implementation covers other supported x64 CPUs. Missing or corrupt native components produce a visible error.
+
+The portable runtime is stored under `runtime/electron-45.6.1-win32-x64/`. Source checkouts need the same verified runtime before they can run; use the portable package for normal installation. Global Node.js, AutoHotkey, external tools and personal modules are not installed or upgraded by this release.
+
+## Updates and existing installations
+
+The existing [Volframid/tera-toolbox](https://github.com/Volframid/tera-toolbox) update channel is retained. Its repository name does not change the product's **toolbox-upgrade** name.
+
+The supported automatic transition starts from the existing **Admin TeraToolbox.exe** with core updates enabled. It downloads an immutable, hash-verified migration payload first. The old updater's late runtime hook then verifies that payload, obtains the pinned runtime and prepares the new core. Activation happens after the old Toolbox process exits. The first successful new native/UI startup confirms the transaction; interrupted or unconfirmed activation is recovered on a later launch.
+
+`config.json`, personal modules, module settings, update/load preferences, imported backgrounds and logs are preserved. Browser caches use a new `profiles/electron-45/` directory; old Chromium caches are not imported into the new engine. The four bundled modules are supplied by the same reviewed release channel. An incompatible required module whose update is disabled blocks activation with an explanatory error instead of silently overriding that preference. Other installed modules remain local and are not removed by this update.
+
+The old updater writes its final compatibility hook in place. It cannot provide a power-loss guarantee for that first legacy write. After an interrupted download, launch the same Admin application online again so the unchanged old updater can repair incomplete payload files before loading the hook. Do not manually run downloaded payload JavaScript or mix files from different releases.
+
+Users with core updates disabled do not receive an automatic migration. If normal retry cannot recover an installation, extract the complete portable release to a separate folder, keep the previous installation, and move only the desired configuration and personal modules after checking their compatibility. Do not copy old executable files, native libraries, runtimes or browser profiles over the new package. `tools/repair-installation.cjs` is a developer recovery utility that stages verified changes for an explicit installation; it is not another supported application launcher.
+
+Known official retired launcher files are cleaned only after a confirmed upgrade. Unrecognized modified files are preserved. Old CLI entry scripts display a retirement message rather than starting the new core on an unsupported runtime.
+
+## Interface and modules
+
+Graphite includes Overview, searchable Modules with list/grid views, Console and Settings. Black, Grey, White and Pink themes also apply to built-in module settings windows. Existing interface languages remain selectable.
+
+Glass transparency, background blur and custom image/video backgrounds are configurable in Settings. Animated backgrounds pause when the window is hidden or glass is disabled. Personal background assets are stored locally and are not included in release packages.
+
+The main renderer and built-in module windows use sandboxing and context isolation. Modules with custom renderers that depend on CommonJS, Electron remote or custom privileged preloads require individual migration; weakening those controls is not a supported compatibility fix.
+
+## Source and packaging
+
+Public payloads use the explicit [distribution-files.json](distribution-files.json) allowlist. Only the four bundled module source trees are included. Private settings, other modules, logs, work directories, local journals and performance TODO files are excluded.
+
+`tools/build-manifest.cjs` generates the distinct legacy transport and modern release views using `tools/render-legacy-shim.cjs`. `tools/build-release.py` packages that verified public staging tree together with the pinned official runtime. It rejects unexpected files, unsafe paths, hash mismatches and private payload paths. Native source and build requirements are provided under `native/`; generated build directories and private evidence are not distributable source.
+
+The current update protocol accepts core updates using the same recovery helper. Changing recovery-helper code requires a reviewed cold migration with a matching portable worker and native trust pins; publishing that change as an ordinary update is unsupported.
+
+Report reproducible problems through [GitHub Issues](https://github.com/Volframid/tera-toolbox/issues), including the Toolbox/runtime version and relevant log lines. Remove personal information and credentials before sharing logs.

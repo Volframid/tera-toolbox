@@ -9,6 +9,8 @@ LOCAL_UPDATES.md
 /PERFORMANCE_TODO.txt
 /logs/
 /profiles/
+/runtime/
+/.toolbox-update/
 **/module.config.json
 /data/ui-customizations/user-assets/
 /data/ui-backups/
@@ -17,20 +19,13 @@ LOCAL_UPDATES.md
 /dist/
 /.release/
 /.cache/
-# Only the seven upstream default module descriptors belong in Git.
+# Only the four reviewed bundled modules belong in the public source tree.
 /mods/*
-!/mods/bugfix/
-!/mods/command/
-!/mods/fps-utils/
-!/mods/instant-everything/
-!/mods/library/
-!/mods/skill-prediction/
-!/mods/tera-game-state/
-/mods/*/*
-!/mods/bugfix/module.json
-!/mods/command/module.json
-!/mods/fps-utils/module.json
-!/mods/instant-everything/module.json
-!/mods/library/module.json
-!/mods/skill-prediction/module.json
-!/mods/tera-game-state/module.json
+!/mods/[cC]ommand/
+!/mods/[lL]ibrary/
+!/mods/[tT]era-game-state/
+!/mods/[eE]xternal-interface/
+/mods/**/config.json
+/mods/**/work/
+/mods/**/logs/
+/mods/**/node_modules/

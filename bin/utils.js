@@ -39,9 +39,10 @@ function setNormalProcessPriority() {
 
 // See https://github.com/sindresorhus/is-admin
 function isAdmin() {
-    const { exec } = require('child_process');
+    const { execFile } = require('child_process');
+    const drive = process.env.SystemDrive || 'C:';
     return new Promise((resolve, reject) => {
-        exec('fsutil dirty query %systemdrive%', (err, so, se) => {
+        execFile('fsutil.exe', ['dirty', 'query', drive], { windowsHide: true }, (err) => {
             if (!err) {
                 resolve(true);
             } else {

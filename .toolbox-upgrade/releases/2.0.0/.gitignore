@@ -1,0 +1,31 @@
+# Private local context and user state
+LOCAL_UPDATES.md
+**/LOCAL_UPDATES.md
+/config.json
+/error.log
+*.log
+/work/
+/.serena/
+/PERFORMANCE_TODO.txt
+/logs/
+/profiles/
+/runtime/
+/.toolbox-update/
+**/module.config.json
+/data/ui-customizations/user-assets/
+/data/ui-backups/
+/node_modules/electron/
+/electron.zip
+/dist/
+/.release/
+/.cache/
+# Only the four reviewed bundled modules belong in the public source tree.
+/mods/*
+!/mods/[cC]ommand/
+!/mods/[lL]ibrary/
+!/mods/[tT]era-game-state/
+!/mods/[eE]xternal-interface/
+/mods/**/config.json
+/mods/**/work/
+/mods/**/logs/
+/mods/**/node_modules/

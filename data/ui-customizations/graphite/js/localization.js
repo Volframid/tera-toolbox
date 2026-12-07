@@ -3,18 +3,57 @@
 // Bind only the original UI markup. Module metadata and log output are never
 // scanned or translated; dynamically created UI text calls t() explicitly.
 window.ToolboxLocale = (() => {
-  const fs = require('fs'), path = require('path');
-  const messages = JSON.parse(fs.readFileSync(path.join(__dirname, 'js', 'locales.json'), 'utf8'));
+  const messages = window.ToolboxBridge.bootstrap.messages;
   const languages = ['ar', 'ba', 'de', 'en', 'es', 'it', 'pl', 'pt-BR', 'ru', 'tr', 'zh'];
   const bindings = [];
   let language = 'en';
   function normalize(value) {
     return languages.find(id => id.toLowerCase() === String(value || '').toLowerCase()) || 'en';
   }
+  const hasOwn = Object.prototype.hasOwnProperty;
+  const templateCache = new Map();
+  function compileTemplate(base) {
+    let tpl = templateCache.get(base);
+    if (tpl !== undefined) return tpl;
+    const parts = [];
+    const names = [];
+    const tokens = [];
+    const re = /\{(\w+)\}/g;
+    let last = 0, match;
+    while ((match = re.exec(base)) !== null) {
+      parts.push(base.slice(last, match.index));
+      names.push(match[1]);
+      tokens.push(match[0]);
+      last = match.index + match[0].length;
+    }
+    if (names.length === 0) {
+      tpl = null;
+    } else {
+      parts.push(base.slice(last));
+      tpl = { parts, names, tokens };
+    }
+    if (templateCache.size < 512) templateCache.set(base, tpl);
+    return tpl;
+  }
   function t(key, values) {
-    const translated = language !== 'en' && messages[key] && messages[key][language];
-    // A callback keeps dollar signs in names from becoming replacement patterns.
-    return String(translated || key).replace(/\{(\w+)\}/g, (token, name) => values && Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : token);
+    let base;
+    if (language === 'en') {
+      base = typeof key === 'string' ? key : String(key);
+    } else {
+      const entry = messages[key];
+      const translated = entry && entry[language];
+      base = translated ? String(translated) : (typeof key === 'string' ? key : String(key));
+    }
+    if (!values || base.indexOf('{') === -1) return base;
+    const tpl = compileTemplate(base);
+    if (tpl === null) return base;
+    const { parts, names, tokens } = tpl;
+    let out = parts[0];
+    for (let i = 0; i < names.length; i++) {
+      const name = names[i];
+      out += (hasOwn.call(values, name) ? String(values[name]) : tokens[i]) + parts[i + 1];
+    }
+    return out;
   }
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
     acceptNode(node) {
@@ -38,11 +77,7 @@ window.ToolboxLocale = (() => {
     bindings.forEach(apply => apply());
     return language;
   }
-  let saved = 'en';
-  try {
-    const config = path.resolve(__dirname, '..', '..', '..', 'config.json');
-    if (fs.statSync(config).size <= 1048576) saved = JSON.parse(fs.readFileSync(config, 'utf8')).uilanguage;
-  } catch (_) { /* Fresh portable installs receive their language through IPC. */ }
+  const saved = window.ToolboxBridge.bootstrap.config.uilanguage || 'en';
   setLanguage(saved);
   return Object.freeze({ t, setLanguage, normalize, languages: Object.freeze(languages.slice()), get language() { return language; } });
 })();

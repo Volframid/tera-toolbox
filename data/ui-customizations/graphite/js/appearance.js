@@ -34,38 +34,6 @@ window.ToolboxAppearance = (() => {
     root.style.setProperty('--glass-alpha', String(theme(root.dataset.theme) === 'white' ? Math.max(.84, panel) : panel));
     return percent;
   }
-  function assetDirectory() { return require('path').resolve(__dirname, '..', 'user-assets'); }
-  function imageType(bytes) {
-    if (bytes.length > 12 && bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) return 'png';
-    if (bytes.length > 3 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return 'jpg';
-    if (bytes.length > 12 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP') return 'webp';
-    if (['GIF87a', 'GIF89a'].includes(bytes.toString('ascii', 0, 6))) return 'gif';
-    if (bytes.length >= 16 && bytes.toString('ascii', 4, 8) === 'ftyp' && bytes.readUInt32BE(0) >= 16) return 'mp4';
-    throw new Error('Choose a PNG, JPEG, WebP, GIF or MP4 file.');
-  }
-  async function inspect(file) {
-    const fs = require('fs'), info = await fs.promises.stat(file);
-    if (!info.isFile() || info.size < 4) throw new Error('Choose a valid background file.');
-    const handle = await fs.promises.open(file, 'r');
-    const header = Buffer.alloc(32);
-    try { await handle.read(header, 0, header.length, 0); } finally { await handle.close(); }
-    const type = imageType(header), limit = (type === 'mp4' ? 128 : 12) * 1024 * 1024;
-    if (info.size > limit) throw new Error(type === 'mp4' ? 'Choose a video up to 128 MB.' : 'Choose an image up to 12 MB.');
-    return { type, limit };
-  }
-  function digest(file, limit) {
-    return new Promise((resolve, reject) => {
-      const hash = require('crypto').createHash('sha256'), input = require('fs').createReadStream(file);
-      let size = 0;
-      input.on('data', bytes => {
-        size += bytes.length;
-        if (size > limit) input.destroy(new Error('The background file exceeds the size limit.'));
-        else hash.update(bytes);
-      });
-      input.on('error', reject);
-      input.on('end', () => resolve(hash.digest('hex')));
-    });
-  }
   function decode(file, type) {
     return new Promise((resolve, reject) => {
       const movie = type === 'mp4', media = movie ? document.createElement('video') : new Image();
@@ -83,26 +51,13 @@ window.ToolboxAppearance = (() => {
       };
       if (movie) { media.preload = 'metadata'; media.muted = true; media.onloadedmetadata = ready; }
       else media.onload = ready;
-      media.src = require('url').pathToFileURL(file).href;
+      media.src = file;
     });
   }
   async function selectBackground(selected) {
-    const fs = require('fs'), path = require('path');
-    if (typeof selected !== 'string' || !path.isAbsolute(selected)) throw new Error('No background file selected.');
-    const file = await fs.promises.realpath(selected), info = await inspect(file);
-    await decode(file, info.type);
-    const name = await digest(file, info.limit) + '.' + info.type;
-    const directory = assetDirectory(), target = path.join(directory, name);
-    await fs.promises.mkdir(directory, { recursive: true });
-    let created = false;
-    try { await fs.promises.copyFile(file, target, fs.constants.COPYFILE_EXCL); created = true; }
-    catch (error) { if (error.code !== 'EEXIST') throw error; }
-    try {
-      if (await digest(target, info.limit) + '.' + info.type !== name) throw new Error('The background changed while being copied. Select it again.');
-      await decode(target, info.type);
-    } catch (error) { if (created) await fs.promises.unlink(target).catch(() => {}); throw error; }
+    await decode(selected.url, selected.type);
     cachedName = null;
-    return name;
+    return selected.name;
   }
   function clearVideo() {
     document.body.classList.remove('has-video-background');
@@ -122,12 +77,11 @@ window.ToolboxAppearance = (() => {
     document.documentElement.style.removeProperty('--glass-wallpaper');
     if (!selected) return;
     try {
-      const path = require('path'), file = path.join(assetDirectory(), selected);
-      const info = await inspect(file);
-      if (await digest(file, info.limit) + '.' + info.type !== selected || request !== backgroundRequest) return;
-      await decode(file, info.type);
+      const info = await window.ToolboxBridge.background(selected);
       if (request !== backgroundRequest) return;
-      const url = require('url').pathToFileURL(file).href;
+      await decode(info.url, info.type);
+      if (request !== backgroundRequest) return;
+      const url = info.url;
       if (info.type === 'mp4') {
         video = document.createElement('video'); video.className = 'glass-video';
         video.setAttribute('aria-hidden', 'true'); video.muted = true; video.defaultMuted = true;
@@ -152,15 +106,7 @@ window.ToolboxAppearance = (() => {
     videoMotion();
     return selected;
   }
-  function saved() {
-    try {
-      const fs = require('fs'), path = require('path');
-      const file = path.resolve(__dirname, '..', '..', '..', 'config.json');
-      if (fs.statSync(file).size > 1048576) return {};
-      const config = JSON.parse(fs.readFileSync(file, 'utf8'));
-      return config && config.gui && typeof config.gui === 'object' ? config.gui : {};
-    } catch (_) { return {}; }
-  }
+  function saved() { return window.ToolboxBridge.bootstrap.config.gui || {}; }
   function motion(paused) {
     document.querySelectorAll('.brand-cube svg').forEach(svg => {
       if (paused) svg.pauseAnimations(); else svg.unpauseAnimations();

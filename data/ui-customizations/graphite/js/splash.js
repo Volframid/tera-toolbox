@@ -1,6 +1,6 @@
 'use strict';
-const { ipcRenderer, remote } = require('electron');
-try { const gui = window.ToolboxAppearance.saved(); window.ToolboxAppearance.apply(gui, remote.getCurrentWindow()); document.body.classList.toggle('logo-static', gui.animatedLogo === false); } catch (_) {}
+const ipcRenderer = window.ToolboxBridge.ipc;
+try { const gui = window.ToolboxAppearance.saved(); window.ToolboxAppearance.apply(gui, window.ToolboxBridge.window); document.body.classList.toggle('logo-static', gui.animatedLogo === false); } catch (_) {}
 ipcRenderer.on('caption', (_, value) => { document.getElementById('caption').textContent = String(value); });
 ipcRenderer.on('info', (_, value) => { document.getElementById('info').textContent = String(value); });
 function motion() {
