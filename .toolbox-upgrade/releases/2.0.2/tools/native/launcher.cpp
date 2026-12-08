@@ -156,6 +156,7 @@ bool BusyProcess(DWORD pid, const std::filesystem::path& root) {
 }
 void SetMode(bool node) {
     if (!SetEnvironmentVariableW(L"ELECTRON_RUN_AS_NODE", node ? L"1" : nullptr) && GetLastError() != ERROR_ENVVAR_NOT_FOUND) throw std::runtime_error("Unable to prepare runtime mode");
+    if (!SetEnvironmentVariableW(L"ELECTRON_NO_ASAR", node ? L"1" : nullptr) && GetLastError() != ERROR_ENVVAR_NOT_FOUND) throw std::runtime_error("Unable to prepare physical runtime verification");
 #ifndef LAUNCHER_TEST
     SetEnvironmentVariableW(L"TOOLBOX_GUI_TEST", nullptr); SetEnvironmentVariableW(L"TOOLBOX_TEST_PROFILE", nullptr);
 #endif

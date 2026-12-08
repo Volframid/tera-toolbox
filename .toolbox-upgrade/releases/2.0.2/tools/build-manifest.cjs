@@ -4,6 +4,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { publicPath, validateRelease } = require('../bin/update-transaction.cjs');
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex').toUpperCase();
+const COMPAT_RUNTIME_SHA256 = '488702C27DCAF53EF0D858448C488FD2B0503608780F9D9C40A424626AC098B6';
 function sourcePath(root, name) {
     if (typeof name !== 'string') throw new Error('Invalid source allowlist entry.');
     const normalized = name.replace(/^mods\/([^/]+)/, (_, module) => 'mods/' + module.toLowerCase());
@@ -41,6 +42,7 @@ function buildManifest({ root = path.resolve(__dirname, '..'), outputRoot, versi
         } else files[name] = digest;
     }
     validateRelease({ schema: 2, version, files });
+    if (files['runtime.json'] !== COMPAT_RUNTIME_SHA256) throw new Error('The backward-safe runtime compatibility pin changed.');
     if (!files['bin/runtime-bootstrap.cjs']) throw new Error('The verified legacy transport entry is missing from the public allowlist.');
     const transportManifest = { version, entry: 'bin/runtime-bootstrap.cjs', files };
     const manifestBytes = Buffer.from(JSON.stringify(transportManifest, null, 2) + '\n'), transportManifestHash = hash(manifestBytes), manifestRelative = transportPrefix + '/transport-manifest.json';
@@ -59,7 +61,12 @@ function buildManifest({ root = path.resolve(__dirname, '..'), outputRoot, versi
     write(outputRoot, 'bin/update-electron.js', shim); finalFiles['bin/update-electron.js'] = hash(shim);
     // This is the sole active legacy overwrite, deliberately installed LAST.
     legacyFiles['bin/update-electron.js'] = hash(shim); written.push('bin/update-electron.js');
-    const manifest = { schema: 2, files: legacyFiles, release: { schema: 2, version, transportManifestHash, requiredModules: ['command', 'library', 'tera-game-state', 'external-interface'], files: finalFiles }, transport: { prefix: transportPrefix, manifest: manifestRelative, hash: transportManifestHash } };
+    const manifest = { schema: 2, files: legacyFiles,
+        // Installed pre-repair updaters read only this view. Their unchanged
+        // runtime specification makes it a no-op, never a partial core upgrade.
+        release: { schema: 2, version: '2.0.0', files: { 'runtime.json': COMPAT_RUNTIME_SHA256 } },
+        productionRelease: { schema: 2, version, transportManifestHash, requiredModules: ['command', 'library', 'tera-game-state', 'external-interface'], files: finalFiles },
+        transport: { prefix: transportPrefix, manifest: manifestRelative, hash: transportManifestHash } };
     write(outputRoot, 'manifest.json', Buffer.from(JSON.stringify(manifest, null, 2) + '\n')); written.push('manifest.json');
     if (Object.keys(legacyFiles).pop() !== 'bin/update-electron.js' || Object.keys(legacyFiles).some(name => name !== 'bin/update-electron.js' && !name.startsWith(transportPrefix + '/'))) throw new Error('Legacy update view contains an active core overwrite.');
     return { manifest, transportManifest, transportManifestHash, outputRoot, filesWritten: written };

@@ -15,7 +15,8 @@ function requireAdmin(engine, root) {
 function startDetached(executable, args, root, node) {
     return new Promise((resolve, reject) => {
         const env = { ...process.env }; delete env.TOOLBOX_GUI_TEST; delete env.TOOLBOX_TEST_PROFILE;
-        if (node) env.ELECTRON_RUN_AS_NODE = '1'; else delete env.ELECTRON_RUN_AS_NODE;
+        if (node) { env.ELECTRON_RUN_AS_NODE = '1'; env.ELECTRON_NO_ASAR = '1'; }
+        else { delete env.ELECTRON_RUN_AS_NODE; delete env.ELECTRON_NO_ASAR; }
         const child = spawn(executable, args, { cwd: root, env, windowsHide: true, detached: true, stdio: 'ignore' });
         child.once('error', reject);
         // Node 12 does not provide ChildProcess's newer 'spawn' event.
@@ -43,7 +44,7 @@ async function beginMajorUpgrade({ root, sourceRoot, transportManifest, transpor
         const branch = String(config.branch || 'master').toLowerCase();
         if (!/^[a-z0-9._/-]+$/.test(branch) || branch.split('/').some(p => !p || p === '.' || p === '..')) throw Error('The configured update branch is invalid.');
         const Updater = require(path.join(sourceRoot, 'bin/update-self.js')), updater = new Updater(branch, { root });
-        const outer = await updater.downloadJSON(0, 'manifest.json'), release = outer && outer.release;
+        const outer = await updater.downloadJSON(0, 'manifest.json'), release = outer && outer.productionRelease;
         if (!release || release.version !== transportManifest.version || String(release.transportManifestHash).toLowerCase() !== transportHash.toLowerCase()) throw Error('The published release no longer matches this verified transport. Retry the existing Admin TeraToolbox.exe.');
         engine.validateRelease(release);
         const descriptor = value => ({ hash: String(typeof value === 'string' ? value : value && value.hash).toUpperCase(),

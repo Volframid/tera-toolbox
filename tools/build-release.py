@@ -59,7 +59,10 @@ def verify_public(public):
     distribution = json.loads(read_regular(public, "distribution-files.json"))
     manifest = json.loads(read_regular(public, "manifest.json"))
     package = json.loads(read_regular(public, "package.json"))
-    release = manifest["release"]
+    release = manifest["productionRelease"]
+    compatibility = {"schema": 2, "version": "2.0.0", "files": {"runtime.json": "488702C27DCAF53EF0D858448C488FD2B0503608780F9D9C40A424626AC098B6"}}
+    if manifest.get("release") != compatibility:
+        raise ValueError("Unsafe pre-repair updater compatibility view")
     if distribution.get("product") != "toolbox-upgrade" or package.get("name") != "toolbox-upgrade" or not (distribution["version"] == package["version"] == release["version"]):
         raise ValueError("Product/version mismatch")
     if set(distribution["defaultModules"]) != MODULES or set(release["requiredModules"]) != MODULES:
@@ -68,6 +71,8 @@ def verify_public(public):
     if len(listed) != len(set(name.lower() for name in listed)) or set(release["files"]) != set(listed) - {"manifest.json"}:
         raise ValueError("Release graph differs from explicit public allowlist")
     root_payload = {name: read_regular(public, name) for name in listed}
+    if digest(root_payload["runtime.json"]) != compatibility["files"]["runtime.json"].lower():
+        raise ValueError("Compatibility runtime pin differs from the public payload")
     for name, value in release["files"].items():
         if digest(root_payload[name]) != expected_hash(value):
             raise ValueError("Public release checksum mismatch: " + name)

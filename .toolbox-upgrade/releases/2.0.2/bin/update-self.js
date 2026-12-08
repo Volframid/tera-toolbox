@@ -40,10 +40,10 @@ class Updater extends EventEmitter {
         this.emit('check_start', serverIndex);
         try {
             const manifest = await this.downloadJSON(serverIndex, 'manifest.json');
-            const release = transaction.validateRelease(manifest.release);
-            const operations = transaction.planRelease(this.root, manifest.release).operations.map(file => ({ type: 'update', hash: file.hash, relpath: file.name, abspath: this.buildPath(file.name) }));
+            const release = transaction.validateRelease(manifest.productionRelease);
+            const operations = transaction.planRelease(this.root, manifest.productionRelease).operations.map(file => ({ type: 'update', hash: file.hash, relpath: file.name, abspath: this.buildPath(file.name) }));
             this.emit('check_success', serverIndex, operations);
-            return { serverIndex, operations, release: manifest.release };
+            return { serverIndex, operations, release: manifest.productionRelease };
         } catch (error) { this.emit('check_fail', serverIndex, error); this.emit('check_fail_all'); return null; }
     }
     async run(checkResult = null) {

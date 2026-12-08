@@ -3,6 +3,7 @@ const fs = require('fs'), path = require('path');
 const root = path.resolve(__dirname, '..');
 let started = false;
 async function startProduction() {
+    if (process.type === 'browser') delete process.env.ELECTRON_NO_ASAR;
     if (started) return; started = true;
     const { app, dialog } = require('electron');
     try {

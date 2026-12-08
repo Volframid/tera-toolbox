@@ -6,7 +6,7 @@ TERA Toolbox with the Graphite interface, maintained by **CEM** and based on [te
 
 ## Download and run
 
-1. Download **toolbox-upgrade-v2.0.0-windows-x64.zip** from [Releases](https://github.com/Volframid/tera-toolbox/releases). The portable ZIP includes its verified Electron runtime; GitHub's automatic source archives do not.
+1. Download **toolbox-upgrade-v2.0.2-rc.1-windows-x64.zip** from [Releases](https://github.com/Volframid/tera-toolbox/releases). The portable ZIP includes its verified Electron runtime; GitHub's automatic source archives do not.
 2. Extract the entire archive into a writable folder. Run **TeraToolbox.exe** and approve its Windows administrator prompt.
 3. Click **Start Toolbox**, then start your game through its usual launcher. When switching Toolbox installations, close and restart the game so its client interface belongs to the intended installation.
 
@@ -35,6 +35,8 @@ The existing [Volframid/tera-toolbox](https://github.com/Volframid/tera-toolbox)
 
 The four bundled modules follow the configured core update branch, including opt-in test branches. Third-party modules keep their own update sources.
 
+Start checks enabled module updates and installs missing dependencies before the game connection becomes ready. Independent manifest checks overlap in small batches; file verification and installation stay ordered.
+
 The supported automatic transition starts from the existing **Admin TeraToolbox.exe** with core updates enabled. It downloads an immutable, hash-verified migration payload first. The old updater's late runtime hook then verifies that payload, obtains the pinned runtime and prepares the new core. Activation happens after the old Toolbox process exits. The first successful new native/UI startup confirms the transaction; interrupted or unconfirmed activation is recovered on a later launch.
 
 `config.json`, personal modules, module settings, update/load preferences, imported backgrounds and logs are preserved. Browser caches use a new `profiles/electron-45/` directory; old Chromium caches are not imported into the new engine. The four bundled modules are supplied by the same reviewed release channel. An incompatible required module whose update is disabled blocks activation with an explanatory error instead of silently overriding that preference. Other installed modules remain local and are not removed by this update.
@@ -62,3 +64,21 @@ Public payloads use the explicit [distribution-files.json](distribution-files.js
 The current update protocol accepts core updates using the same recovery helper. Changing recovery-helper code requires a reviewed cold migration with a matching portable worker and native trust pins; publishing that change as an ordinary update is unsupported.
 
 Report reproducible problems through [GitHub Issues](https://github.com/Volframid/tera-toolbox/issues), including the Toolbox/runtime version and relevant log lines. Remove personal information and credentials before sharing logs.
+
+
+## Repairing an early Electron preview update
+
+The early 2.0.0 RC1 and 2.0.1 test builds could misread Electron's ASAR archive during a core update. An affected installation can show **Update recovery needs attention** even when the physical runtime files are valid. Keep its configuration, personal modules and entire recovery directory intact. Do not delete recovery metadata or reset its launch flags.
+
+These early modern previews need the complete new portable package for this repair; their old automatic handoff cannot safely install the fix itself. The compatibility view leaves their normal core check unchanged rather than starting that unsafe transition. The original legacy Toolbox migration and the repaired modern update channel use the complete verified production release.
+
+For a clean installation, extract the new portable package into a separate folder and run its Admin TeraToolbox.exe. To recover a failed existing installation, first close Toolbox and its update workers. Open **PowerShell as Administrator in the newly extracted portable folder**, then use the bundled runtime and the explicit target path:
+
+```powershell
+$env:ELECTRON_RUN_AS_NODE = '1'
+$env:ELECTRON_NO_ASAR = '1'
+Remove-Item Env:NODE_OPTIONS,Env:NODE_PATH,Env:TOOLBOX_GUI_TEST,Env:TOOLBOX_TEST_PROFILE -ErrorAction SilentlyContinue
+& '.\runtime\electron-45.6.1-win32-x64\electron.exe' '.\tools\repair-installation.cjs' --target 'C:\Your\Existing\Toolbox' --recover-and-launch
+```
+
+Replace the example target with the existing failed installation. Source and target must be different folders. The repair verifies the full portable source and runtime, validates the existing recovery helper, refuses live update owners, rolls back the owned failed transaction, and stages the new release before restarting. User settings and module preferences remain in place. The failure marker is cleared only after a normal successful GUI startup confirms the repaired update. Unrecognized files or ownership conflicts stop repair visibly.
