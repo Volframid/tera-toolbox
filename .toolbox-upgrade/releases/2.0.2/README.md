@@ -6,7 +6,7 @@ TERA Toolbox with the Graphite interface, maintained by **CEM** and based on [te
 
 ## Download and run
 
-1. Download **toolbox-upgrade-v2.0.2-rc.1-windows-x64.zip** from [Releases](https://github.com/Volframid/tera-toolbox/releases). The portable ZIP includes its verified Electron runtime; GitHub's automatic source archives do not.
+1. Download [toolbox-upgrade-v2.0.2-windows-x64.zip](https://github.com/Volframid/tera-toolbox/releases/download/v2.0.2/toolbox-upgrade-v2.0.2-windows-x64.zip). The portable ZIP includes its verified Electron runtime; GitHub's automatic source archives do not.
 2. Extract the entire archive into a writable folder. Run **TeraToolbox.exe** and approve its Windows administrator prompt.
 3. Click **Start Toolbox**, then start your game through its usual launcher. When switching Toolbox installations, close and restart the game so its client interface belongs to the intended installation.
 
@@ -32,6 +32,8 @@ The portable runtime is stored under `runtime/electron-45.6.1-win32-x64/`. Sourc
 ## Updates and existing installations
 
 The existing [Volframid/tera-toolbox](https://github.com/Volframid/tera-toolbox) update channel is retained. Its repository name does not change the product's **toolbox-upgrade** name.
+
+New portable installations use the **master** stable update channel, with Toolbox and module updates enabled. Existing installations retain their selected branch and update preferences. Users on the old stable Electron version receive the automatic transition when core updates are enabled and Toolbox is fully closed and reopened. Early modern 2.0.0/2.0.1 previews need the separate repair route described below.
 
 The four bundled modules follow the configured core update branch, including opt-in test branches. Third-party modules keep their own update sources.
 
