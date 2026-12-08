@@ -27,21 +27,22 @@ function hash(data) {
     return crypto.createHash('sha256').update(data).digest().toString('hex').toUpperCase();
 }
 
-function isFreshModule(dir) {
-    let files = 0;
-    function visit(folder) {
-        for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
-            const fullpath = path.join(folder, entry.name);
-            const directory = entry.isDirectory() || entry.isSymbolicLink() && fs.statSync(fullpath).isDirectory();
-            if (directory) {
-                if (!visit(fullpath)) return false;
-            } else if (++files > 1) {
-                return false;
-            }
+function walkdir(dir, listFiles = true, listDirs = false, listRootDir = "") {
+    let results = [];
+    fs.readdirSync(dir).forEach(function (file) {
+        const fullpath = path.join(dir, file);
+        const relpath = path.join(listRootDir, file);
+        const stat = fs.statSync(fullpath);
+        if (stat && stat.isDirectory()) {
+            if (listDirs)
+                results.push(relpath);
+            results = results.concat(walkdir(fullpath, listFiles, listDirs, relpath));
+        } else {
+            if (listFiles)
+                results.push(relpath);
         }
-        return true;
-    }
-    return visit(dir) && files === 1;
+    });
+    return results;
 }
 
 let HTTPAgent = new http.Agent({
@@ -52,19 +53,17 @@ let HTTPSAgent = new https.Agent({
     rejectUnauthorized: true
 });
 
-async function autoUpdateFile(file, filepath, url, drmKey, expectedHash = null, receiveAs = "buffer", prepared = null) {
+async function autoUpdateFile(file, filepath, url, drmKey, expectedHash = null, receiveAs = "buffer") {
     try {
         let fileUrl = new URL(url);
         if (drmKey)
             fileUrl.searchParams.append('drmkey', drmKey);
 
-        if (prepared && prepared.error)
-            throw prepared.error;
-        const requestPayload = prepared || await fetch(fileUrl, { "agent": (fileUrl.protocol === "https:") ? HTTPSAgent : HTTPAgent });
+        const requestPayload = await fetch(fileUrl, { "agent": (fileUrl.protocol === "https:") ? HTTPSAgent : HTTPAgent });
         if (!requestPayload.ok)
             throw `ERROR: ${ url }\nCan't download file from update server (${ requestPayload.status } - ${requestPayload.statusText})! Possible causes:\n   + Incorrect manifest specified by developer\n   + Server is not available anymore\n   + Access denied\n   + Internal server error`;
 
-        let updatedFile = prepared ? prepared.bytes : await requestPayload.buffer();
+        let updatedFile = await requestPayload.buffer();
         
         if (receiveAs === "json") {
             try {
@@ -105,106 +104,10 @@ function checkModuleUpdateUrlBlacklist(update_url_root) {
     return !blacklist.some(name => update_url_root.toLowerCase().includes(`/${name}/`));
 }
 
-const ManifestBatchSize = 4;
-const ManifestPrefetchBytes = 2 * 1024 * 1024;
-const ManifestPrefetchMilliseconds = 5000;
-
-function readModuleUpdateData(moduleInfo, coreSources) {
-    const bytes = fs.readFileSync(path.join(moduleInfo.path, 'module.json'));
-    let data = JSON.parse(bytes.toString('utf8'));
-    const name = moduleInfo.name && moduleInfo.name.toLowerCase();
-    if (Object.prototype.hasOwnProperty.call(coreSources, name))
-        data = { ...data, servers: [coreSources[name].slice(0, -'module.json'.length)] };
-    return { data, fingerprint: hash(bytes) };
-}
-
-function readPrefetchBody(response, collect) {
-    const body = response.body;
-    if (!body || typeof body.on !== 'function' || body.destroyed || body.readableEnded)
-        return Promise.resolve(null);
-    return new Promise(resolve => {
-        let chunks = [], size = 0, oversized = false, settled = false;
-        function finish(complete) {
-            if (settled) return;
-            settled = true;
-            body.removeListener('data', onData);
-            body.removeListener('end', onEnd);
-            body.removeListener('error', onError);
-            body.removeListener('close', onClose);
-            const bytes = complete && !oversized ? Buffer.concat(chunks, size) : null;
-            chunks = [];
-            resolve(bytes);
-        }
-        function onData(chunk) {
-            if (!collect || oversized) return;
-            const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-            size += bytes.length;
-            if (size > ManifestPrefetchBytes) { oversized = true; chunks = []; }
-            else chunks.push(bytes);
-        }
-        function onEnd() { finish(true); }
-        function onClose() { finish(false); }
-        function onError() { body.destroy(); }
-        body.once('end', onEnd);
-        body.once('error', onError);
-        body.once('close', onClose);
-        body.on('data', onData);
-        // Even rejected/oversized responses finish draining before the next stage.
-        body.resume();
-    });
-}
-
-async function prefetchManifest(plan) {
-    if (typeof AbortController !== 'function') return null;
-    const controller = new AbortController();
-    const deadline = setTimeout(() => controller.abort(), ManifestPrefetchMilliseconds);
-    try {
-        const url = new URL(plan.url);
-        if (plan.drmKey) url.searchParams.append('drmkey', plan.drmKey);
-        // Plain responses let us bound retained bytes and observe the full body end.
-        const response = await fetch(url, { agent: url.protocol === 'https:' ? HTTPSAgent : HTTPAgent, compress: false, signal: controller.signal });
-        const encoding = response.headers && response.headers.get('content-encoding');
-        const encoded = encoding && encoding.toLowerCase() !== 'identity';
-        const bytes = await readPrefetchBody(response, response.ok && !encoded);
-        if (controller.signal.aborted || bytes === null || response.ok && encoded) return null;
-        return { ok: response.ok, status: response.status, statusText: response.statusText, bytes };
-    } catch (error) {
-        return controller.signal.aborted ? null : { error };
-    } finally {
-        clearTimeout(deadline);
-    }
-}
-
-async function prefetchManifestBatch(moduleInfos, coreSources, start) {
-    // Legacy bootstrap hosts keep the original path without an incomplete abort shim.
-    if (typeof AbortController !== 'function')
-        return { through: moduleInfos.length - 1, files: new Map() };
-    const plans = [];
-    let through = start - 1;
-    while (through + 1 < moduleInfos.length && plans.length < ManifestBatchSize) {
-        const moduleInfo = moduleInfos[++through];
-        if (moduleInfo.compatibility !== 'compatible') continue;
-        try {
-            if (moduleInfo.disableAutoUpdate && !isFreshModule(moduleInfo.path)) continue;
-            const snapshot = readModuleUpdateData(moduleInfo, coreSources), data = snapshot.data;
-            if (!data.servers || !data.servers.length) continue;
-            const server = migrateModuleUpdateUrlRoot(data.servers[0]);
-            if (!server || !checkModuleUpdateUrlBlacklist(server)) continue;
-            plans.push({ path: moduleInfo.path, url: server + 'manifest.json', drmKey: data.drmKey, fingerprint: snapshot.fingerprint });
-        } catch (_) {
-            // The ordered module loop reports snapshot errors at their original turn.
-        }
-    }
-    const files = new Map();
-    // Only GETs overlap. Every body is finished before any module in this batch mutates.
-    await Promise.all(plans.map(async plan => { files.set(plan.path, { ...plan, prepared: await prefetchManifest(plan) }); }));
-    return { through, files };
-}
-
-async function autoUpdateModule(name, root, updateData, updatelog, updatelimit, serverIndex = 0, firstManifest = null) {
+async function autoUpdateModule(name, root, updateData, updatelog, updatelimit, serverIndex = 0) {
     try {
         // If only one file (module.json) exists, it's a fresh install
-        if (isFreshModule(root))
+        if (walkdir(root, true, false).length === 1)
             console.log(mui.get('update/start-module-install', { name }));
         else if (updatelog)
             console.log(mui.get('update/start-module-update', { name }));
@@ -224,8 +127,7 @@ async function autoUpdateModule(name, root, updateData, updatelog, updatelimit, 
         if (updatelog)
             console.log(mui.get('update/module-download-manifest', { serverIndex }));
 
-        const prepared = firstManifest && firstManifest.url === manifest_url && firstManifest.drmKey === updateData.drmKey ? firstManifest.prepared : null;
-        let manifest_result = await autoUpdateFile(manifest_file, manifest_path, manifest_url, updateData["drmKey"], null, "json", prepared);
+        let manifest_result = await autoUpdateFile(manifest_file, manifest_path, manifest_url, updateData["drmKey"], null, "json");
         if (!manifest_result[1])
             throw new Error(`Unable to download update manifest for module "${name}":\n${manifest_result[2]}`);
 
@@ -303,13 +205,7 @@ async function autoUpdate(moduleBase, updatelog, updatelimit, coreBranch = 'mast
             }
         }
 
-        let manifestBatch = { through: -1, files: new Map() };
-        for (let moduleIndex = 0; moduleIndex < installedModuleInfos.length; moduleIndex++) {
-            if (moduleIndex > manifestBatch.through)
-                manifestBatch = await prefetchManifestBatch(installedModuleInfos, coreSources, moduleIndex);
-            const moduleInfo = installedModuleInfos[moduleIndex];
-            let firstManifest = manifestBatch.files.get(moduleInfo.path);
-            manifestBatch.files.delete(moduleInfo.path);
+        for (let moduleInfo of installedModuleInfos) {
             // If the module isn't auto-update compatible, skip it
             if (moduleInfo.compatibility !== 'compatible') {
                 legacyModules.push({
@@ -322,9 +218,12 @@ async function autoUpdate(moduleBase, updatelog, updatelimit, coreBranch = 'mast
             let moduleConfigChanged;
             do {
                 moduleConfigChanged = false;
-                const snapshot = readModuleUpdateData(moduleInfo, coreSources), updateData = snapshot.data;
-                const manifest = firstManifest && firstManifest.fingerprint === snapshot.fingerprint ? firstManifest : null;
-                firstManifest = null;
+                let updateData = JSON.parse(fs.readFileSync(path.join(moduleInfo.path, 'module.json'), 'utf8'));
+                // These four bundled modules share the reviewed core release channel.
+                // Existing user update/load preferences are still read above.
+                const coreModule = moduleInfo.name && moduleInfo.name.toLowerCase();
+                if (Object.prototype.hasOwnProperty.call(coreSources, coreModule))
+                    updateData = { ...updateData, servers: [coreSources[coreModule].slice(0, -'module.json'.length)] };
 
                 for (let dependency in updateData["dependencies"]) {
                     // Temporary workaround for migration phase
@@ -342,7 +241,7 @@ async function autoUpdate(moduleBase, updatelog, updatelimit, coreBranch = 'mast
                 }
 
                 // Check if auto-update is disabled or if only one file (module.json) exists, then it's a fresh install
-                const isFreshInstalled = isFreshModule(moduleInfo.path);
+                const isFreshInstalled = walkdir(moduleInfo.path, true, false).length === 1;
                 if (!isFreshInstalled && moduleInfo.disableAutoUpdate) {
                     console.warn(mui.get('update/warning-module-update-disabled', { name: moduleInfo.rawName }));
                     successModules.push({
@@ -354,7 +253,7 @@ async function autoUpdate(moduleBase, updatelog, updatelimit, coreBranch = 'mast
 
                 // Auto-update enabled or fresh install
                 try {
-                    const moduleConfig = await autoUpdateModule(moduleInfo.rawName, moduleInfo.path, updateData, updatelog, updatelimit, 0, manifest);
+                    const moduleConfig = await autoUpdateModule(moduleInfo.rawName, moduleInfo.path, updateData, updatelog, updatelimit);
 
                     let failedFiles = [];
                     for (let result of moduleConfig["results"]) {
