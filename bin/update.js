@@ -272,7 +272,7 @@ async function autoUpdateModule(name, root, updateData, updatelog, updatelimit, 
     }
 }
 
-async function autoUpdate(moduleBase, updatelog, updatelimit, coreBranch = 'master') {
+async function autoUpdate(moduleBase, updatelog, updatelimit, coreBranch = 'master', coreManaged = false) {
     if (typeof coreBranch !== 'string' || !/^[A-Za-z0-9._/-]+$/.test(coreBranch) ||
         coreBranch.split('/').some(part => !part || part === '.' || part === '..'))
         throw new Error('Invalid core update branch.');
@@ -294,6 +294,7 @@ async function autoUpdate(moduleBase, updatelog, updatelimit, coreBranch = 'mast
 
         for (let coreModule in coreSources) {
             if (!installedModuleInfos.some(mod => mod.name === coreModule.toLowerCase()) && addedModules.indexOf(coreModule) < 0) {
+                if (coreManaged === true) throw new Error('A required bundled core module is unavailable: ' + coreModule);
                 const coreModuleResult = await autoUpdateFile('module.json', path.join(moduleBase, coreModule, 'module.json'), coreSources[coreModule]);
                 if (!coreModuleResult[1])
                     throw new Error(`Unable to install core module "${coreModule}: ${coreModuleResult[2]}`);
@@ -303,11 +304,12 @@ async function autoUpdate(moduleBase, updatelog, updatelimit, coreBranch = 'mast
             }
         }
 
+        const updateCandidates = coreManaged === true ? installedModuleInfos.filter(info => !Object.prototype.hasOwnProperty.call(coreSources, info.name)) : installedModuleInfos;
         let manifestBatch = { through: -1, files: new Map() };
-        for (let moduleIndex = 0; moduleIndex < installedModuleInfos.length; moduleIndex++) {
+        for (let moduleIndex = 0; moduleIndex < updateCandidates.length; moduleIndex++) {
             if (moduleIndex > manifestBatch.through)
-                manifestBatch = await prefetchManifestBatch(installedModuleInfos, coreSources, moduleIndex);
-            const moduleInfo = installedModuleInfos[moduleIndex];
+                manifestBatch = await prefetchManifestBatch(updateCandidates, coreSources, moduleIndex);
+            const moduleInfo = updateCandidates[moduleIndex];
             let firstManifest = manifestBatch.files.get(moduleInfo.path);
             manifestBatch.files.delete(moduleInfo.path);
             // If the module isn't auto-update compatible, skip it

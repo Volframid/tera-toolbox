@@ -8,6 +8,12 @@ import stat
 import zipfile
 
 MODULES = {"command", "library", "tera-game-state", "external-interface"}
+CORE_FILES = {
+    "command": set("LICENSE README.md index.js manifest.json module.json settings_migrator.js".split()),
+    "library": set("README.md class/effect.js class/entity.js class/library.js class/packet.js class/player.js index.js manifest.json module.json".split()),
+    "tera-game-state": set("README.md doc/contract.md doc/data.md doc/glyphs.md doc/inventory.md doc/me.md doc/party.md doc/talents.md index.js lib/contract.js lib/glyphs.js lib/inventory.js lib/me.js lib/party.js lib/talents.js manifest.json module.json".split()),
+    "external-interface": set("index.js lib/control-interface.js lib/data-interface.js lib/external-interface.js lib/helpers.js lib/rpc-handler.js lib/rpc-server.js manifest.json module.json".split()),
+}
 RETIRED = {"Start-Electron-Upgrade.cmd", "TeraToolbox_NoAdmin.exe", "TeraToolboxCLI.exe", "TeraToolboxCLI_NoAdmin.exe"}
 
 
@@ -68,7 +74,11 @@ def verify_public(public):
     if set(distribution["defaultModules"]) != MODULES or set(release["requiredModules"]) != MODULES:
         raise ValueError("Exactly four bundled modules are required")
     listed = distribution["files"]
-    if len(listed) != len(set(name.lower() for name in listed)) or set(release["files"]) != set(listed) - {"manifest.json"}:
+    managed = distribution.get("coreModulePolicy") == "required-bundle"
+    if not managed and distribution["version"] not in {"2.0.0", "2.0.1", "2.0.2"}:
+        raise ValueError("Required core-module bundle is missing")
+    module_paths = {name for name in listed if name.startswith("mods/")} if managed else set()
+    if len(listed) != len(set(name.lower() for name in listed)) or set(release["files"]) != set(listed) - {"manifest.json"} - module_paths:
         raise ValueError("Release graph differs from explicit public allowlist")
     root_payload = {name: read_regular(public, name) for name in listed}
     if digest(root_payload["runtime.json"]) != compatibility["files"]["runtime.json"].lower():
@@ -76,6 +86,42 @@ def verify_public(public):
     for name, value in release["files"].items():
         if digest(root_payload[name]) != expected_hash(value):
             raise ValueError("Public release checksum mismatch: " + name)
+    if managed:
+        if 'bin/core-modules.cjs' not in root_payload:
+            raise ValueError('Required core-module installer is missing')
+        spec = package.get("coreModules")
+        location = "data/core-modules/manifest.json"
+        if not isinstance(spec, dict) or spec.get("version") != package["version"] or spec.get("manifest") != location or digest(root_payload[location]) != expected_hash(spec.get("sha256")):
+            raise ValueError("Core-module bundle binding mismatch")
+        bundle = json.loads(root_payload[location])
+        if bundle.get("schema") != 1 or bundle.get("version") != package["version"] or set(bundle.get("modules", {})) != MODULES:
+            raise ValueError("Exactly four bound core components are required")
+        expected_module_paths, expected_bundle_paths = set(), {location}
+        for module in MODULES:
+            component = bundle["modules"][module]
+            if not isinstance(component, dict):
+                raise ValueError("Invalid core-module component")
+            entries = component.get("files")
+            if not isinstance(entries, dict) or not entries:
+                raise ValueError("Missing core-module component file graph")
+            if set(entries) != CORE_FILES[module]:
+                raise ValueError("Unsupported core-module component file graph: " + module)
+            for relative, value in entries.items():
+                if not isinstance(value, dict):
+                    raise ValueError("Invalid core-module file metadata")
+                name, bundled = "mods/" + module + "/" + relative, "data/core-modules/" + module + "/" + relative
+                safe(name)
+                safe(bundled)
+                if name not in root_payload or bundled not in root_payload or root_payload[name] != root_payload[bundled] or digest(root_payload[name]) != expected_hash(value):
+                    raise ValueError("Published and bundled module bytes disagree: " + name)
+                descriptor = relative == "module.json"
+                kind = "descriptor" if descriptor else "documentation" if re.search(r"\.(?:md|txt)$", relative, re.I) or re.search(r"(?:^|/)(?:LICENSE|NOTICE)$", relative) else "code"
+                if value.get("type") != kind or set(value) - {"hash", "type", "overwrite"} or (value.get("overwrite") is not False if descriptor else "overwrite" in value):
+                    raise ValueError("Invalid core-module bundle descriptor: " + name)
+                expected_module_paths.add(name)
+                expected_bundle_paths.add(bundled)
+        if module_paths != expected_module_paths or {n for n in listed if n.startswith("data/core-modules/")} != expected_bundle_paths:
+            raise ValueError("Unbound or extra core-module bundle paths")
     transport = manifest["transport"]
     prefix = ".toolbox-upgrade/releases/" + distribution["version"]
     if transport["prefix"] != prefix or transport["manifest"] != prefix + "/transport-manifest.json":

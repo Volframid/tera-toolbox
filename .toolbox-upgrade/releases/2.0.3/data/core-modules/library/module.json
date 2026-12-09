@@ -1,0 +1,8 @@
+{
+  "servers": [
+    "https://raw.githubusercontent.com/Volframid/tera-toolbox/master/mods/library/"
+  ],
+  "supportUrl": "https://github.com/tera-toolbox-mods/library/issues",
+  "name": "library",
+  "disableAutoUpdate": false
+}

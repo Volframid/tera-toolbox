@@ -6,7 +6,7 @@ TERA Toolbox with the Graphite interface, maintained by **CEM** and based on [te
 
 ## Download and run
 
-1. Download [toolbox-upgrade-v2.0.2-windows-x64.zip](https://github.com/Volframid/tera-toolbox/releases/download/v2.0.2/toolbox-upgrade-v2.0.2-windows-x64.zip). The portable ZIP includes its verified Electron runtime; GitHub's automatic source archives do not.
+1. Download [toolbox-upgrade-v2.0.3-windows-x64.zip](https://github.com/Volframid/tera-toolbox/releases/download/v2.0.3/toolbox-upgrade-v2.0.3-windows-x64.zip). The portable ZIP includes its verified Electron runtime; GitHub's automatic source archives do not.
 2. Extract the entire archive into a writable folder. Run **TeraToolbox.exe** and approve its Windows administrator prompt.
 3. Click **Start Toolbox**, then start your game through its usual launcher. When switching Toolbox installations, close and restart the game so its client interface belongs to the intended installation.
 
@@ -35,13 +35,15 @@ The existing [Volframid/tera-toolbox](https://github.com/Volframid/tera-toolbox)
 
 New portable installations use the **master** stable update channel, with Toolbox and module updates enabled. Existing installations retain their selected branch and update preferences. Users on the old stable Electron version receive the automatic transition when core updates are enabled and Toolbox is fully closed and reopened. Early modern 2.0.0/2.0.1 previews need the separate repair route described below.
 
-The four bundled modules follow the configured core update branch, including opt-in test branches. Third-party modules keep their own update sources.
+The four bundled modules are required Toolbox components. Their code is supplied by a hash-verified package in each Toolbox release and is refreshed automatically even when general module updates or their individual update switches are disabled. Their existing settings and load preferences are preserved. Third-party modules keep their own update sources and update preferences.
 
-Start checks enabled module updates and installs missing dependencies before the game connection becomes ready. Independent manifest checks overlap in small batches; file verification and installation stay ordered.
+Startup verifies and restores the required core components before module code can run. Start then checks enabled third-party module updates and installs missing dependencies before the game connection becomes ready. Independent manifest checks overlap in small batches; file verification and installation stay ordered.
 
 The supported automatic transition starts from the existing **Admin TeraToolbox.exe** with core updates enabled. It downloads an immutable, hash-verified migration payload first. The old updater's late runtime hook then verifies that payload, obtains the pinned runtime and prepares the new core. Activation happens after the old Toolbox process exits. The first successful new native/UI startup confirms the transaction; interrupted or unconfirmed activation is recovered on a later launch.
 
-`config.json`, personal modules, module settings, update/load preferences, imported backgrounds and logs are preserved. Browser caches use a new `profiles/electron-45/` directory; old Chromium caches are not imported into the new engine. The four bundled modules are supplied by the same reviewed release channel. An incompatible required module whose update is disabled blocks activation with an explanatory error instead of silently overriding that preference. Other installed modules remain local and are not removed by this update.
+`config.json`, personal modules, module settings, update/load preferences, imported backgrounds and logs are preserved. Browser caches use a new `profiles/electron-45/` directory; old Chromium caches are not imported into the new engine. The four core components are updated with Toolbox regardless of module-update opt-outs; those opt-outs continue to govern optional modules. Existing core-module descriptors and configuration files are retained, while their published implementation files are replaced as needed. Other installed modules remain local and are not removed by this update.
+
+All bundled component files are verified before any component is changed. Replacement files are staged and atomically installed while module loading and module-management actions are blocked. If installation is interrupted, the next startup retries from the verified local bundle; Toolbox does not run modules with an incomplete core-component installation. This component installation rolls forward after the ordinary core startup transaction has been confirmed.
 
 The old updater writes its final compatibility hook in place. It cannot provide a power-loss guarantee for that first legacy write. After an interrupted download, launch the same Admin application online again so the unchanged old updater can repair incomplete payload files before loading the hook. Do not manually run downloaded payload JavaScript or mix files from different releases.
 
@@ -61,7 +63,7 @@ The main renderer and built-in module windows use sandboxing and context isolati
 
 Public payloads use the explicit [distribution-files.json](distribution-files.json) allowlist. Only the four bundled module source trees are included. Private settings, other modules, logs, work directories, local journals and performance TODO files are excluded.
 
-`tools/build-manifest.cjs` generates the distinct legacy transport and modern release views using `tools/render-legacy-shim.cjs`. `tools/build-release.py` packages that verified public staging tree together with the pinned official runtime. It rejects unexpected files, unsafe paths, hash mismatches and private payload paths. Native source and build requirements are provided under `native/`; generated build directories and private evidence are not distributable source.
+`tools/build-manifest.cjs` generates the distinct legacy transport and modern release views using `tools/render-legacy-shim.cjs`. Required modules are carried as core data under `data/core-modules/`; the public `mods/` copies used by clean installations must exactly match that bundle. `tools/build-release.py` packages the verified public tree together with the pinned official runtime. It rejects unexpected files, unsafe paths, hash mismatches and private payload paths. Native source and build requirements are provided under `native/`; generated build directories and private evidence are not distributable source.
 
 The current update protocol accepts core updates using the same recovery helper. Changing recovery-helper code requires a reviewed cold migration with a matching portable worker and native trust pins; publishing that change as an ordinary update is unsupported.
 

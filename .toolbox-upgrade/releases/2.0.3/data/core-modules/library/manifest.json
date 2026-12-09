@@ -1,0 +1,12 @@
+{
+  "files": {
+    "index.js": "5a3d17c6af89da8353c8ec426bda9ce065215bd87744a91bb6e2c696a72ee863",
+    "README.md": "c6a0560ba92924bfc0effa998e7e1c30ed1d4f603fbb4dd286d645370239ef8f",
+    "class/player.js": "fb1bf76a05689123d81420cbbd72d53f545018c49bc0a266812e262b86d8ac5e",
+    "class/packet.js": "e95c1b5eae6f5e51e92770b39d07abe612791e721b9237217a7f58e98c87e2aa",
+    "class/library.js": "2c681d83d3bc9fdcc0288dd2c77313e4c60568f796bd88c68ef6b44d76548c61",
+    "class/entity.js": "f8bb180dae7e509ff486e520bdfc26a8bde4ca7f30a3c0e10e5a6f24dca2268b",
+    "class/effect.js": "77c902a60571a995d2af95ca0acb60bf9e866a308340f70140b5652028b94ffb"
+  },
+  "defs": {}
+}

@@ -39,6 +39,7 @@ async function startProduction() {
                 if (confirmed) return;
                 if (!confirmation) confirmation = Promise.resolve().then(async () => {
                     if (!test && id) await engine.confirmStartup(root, { id });
+                    if (!test) await require('./core-modules.cjs').ensureCoreModules({ root });
                     confirmed = true;
                 }).catch(error => { confirmation = null; throw error; });
                 return confirmation;

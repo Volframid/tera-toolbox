@@ -5,6 +5,12 @@ const crypto = require('crypto');
 const { publicPath, validateRelease } = require('../bin/update-transaction.cjs');
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex').toUpperCase();
 const COMPAT_RUNTIME_SHA256 = '488702C27DCAF53EF0D858448C488FD2B0503608780F9D9C40A424626AC098B6';
+const CORE_FILES = Object.freeze({
+    command: 'LICENSE README.md index.js manifest.json module.json settings_migrator.js'.split(' '),
+    library: 'README.md class/effect.js class/entity.js class/library.js class/packet.js class/player.js index.js manifest.json module.json'.split(' '),
+    'tera-game-state': 'README.md doc/contract.md doc/data.md doc/glyphs.md doc/inventory.md doc/me.md doc/party.md doc/talents.md index.js lib/contract.js lib/glyphs.js lib/inventory.js lib/me.js lib/party.js lib/talents.js manifest.json module.json'.split(' '),
+    'external-interface': 'index.js lib/control-interface.js lib/data-interface.js lib/external-interface.js lib/helpers.js lib/rpc-handler.js lib/rpc-server.js manifest.json module.json'.split(' ')
+});
 function sourcePath(root, name) {
     if (typeof name !== 'string') throw new Error('Invalid source allowlist entry.');
     const normalized = name.replace(/^mods\/([^/]+)/, (_, module) => 'mods/' + module.toLowerCase());
@@ -34,7 +40,38 @@ function buildManifest({ root = path.resolve(__dirname, '..'), outputRoot, versi
     // Published paths are canonical; local Windows case aliases are never
     // needed by a clean portable/archive/GitHub checkout on another filesystem.
     if (buffers.has('distribution-files.json')) { const published = Object.assign({}, distribution); delete published.sourceMap; buffers.set('distribution-files.json', Buffer.from(JSON.stringify(published, null, 2) + '\n')); }
+    const managed = distribution.coreModulePolicy === 'required-bundle';
+    if (!managed && !['2.0.0', '2.0.1', '2.0.2'].includes(version)) throw new Error('A required core-module bundle is missing.');
+    if (managed) {
+        if (!buffers.has('bin/core-modules.cjs')) throw new Error('The required core-module installer is missing.');
+        const pkg = JSON.parse(buffers.get('package.json'));
+        const spec = pkg.coreModules, manifestName = 'data/core-modules/manifest.json';
+        if (pkg.version !== version || distribution.version !== version || !spec || spec.version !== version || spec.manifest !== manifestName || !/^[a-f0-9]{64}$/i.test(spec.sha256 || '') || !buffers.has(manifestName) || hash(buffers.get(manifestName)) !== spec.sha256.toUpperCase()) throw new Error('Core-module bundle metadata is not bound to this application version.');
+        const bundle = JSON.parse(buffers.get(manifestName));
+        if (bundle.schema !== 1 || bundle.version !== version || !bundle.modules || Object.keys(bundle.modules).length !== required.length || required.some(name => !Object.prototype.hasOwnProperty.call(bundle.modules, name))) throw new Error('The bundle must contain exactly the four required core modules.');
+        const expected = new Set([manifestName]), publicModules = new Set();
+        for (const module of required) {
+            const entries = bundle.modules[module] && bundle.modules[module].files;
+            if (!entries || typeof entries !== 'object' || Array.isArray(entries) || !Object.keys(entries).length) throw new Error('Missing core-module file graph: ' + module);
+            if (Object.keys(entries).length !== CORE_FILES[module].length || CORE_FILES[module].some(name => !Object.prototype.hasOwnProperty.call(entries, name))) throw new Error('Unsupported core-module file graph: ' + module);
+            for (const [relative, metadata] of Object.entries(entries)) {
+                const name = 'mods/' + module + '/' + relative, bundled = 'data/core-modules/' + module + '/' + relative;
+                publicPath(name); publicPath(bundled);
+                if (!buffers.has(name) || !buffers.has(bundled) || !metadata || metadata.hash !== hash(buffers.get(name)) || !buffers.get(name).equals(buffers.get(bundled))) throw new Error('Published and bundled core-module bytes differ: ' + name);
+                const descriptor = relative === 'module.json';
+                const type = descriptor ? 'descriptor' : /\.(?:md|txt)$/i.test(relative) || /(?:^|\/)(?:LICENSE|NOTICE)$/i.test(relative) ? 'documentation' : 'code';
+                if (metadata.type !== type || Object.keys(metadata).some(key => !['hash', 'type', 'overwrite'].includes(key)) || (descriptor ? metadata.overwrite !== false : metadata.overwrite !== undefined)) throw new Error('Invalid bundled core-module metadata: ' + name);
+                expected.add(bundled); publicModules.add(name);
+            }
+        }
+        for (const name of buffers.keys()) {
+            if (name.startsWith('mods/') && !publicModules.has(name) || name.startsWith('data/core-modules/') && !expected.has(name)) throw new Error('Unbound core-module payload: ' + name);
+        }
+    }
     const files = {}; for (const name of Array.from(buffers.keys()).sort()) {
+        // Legacy and already-installed 2.0.2 updaters must stage the mandatory
+        // component bundle as core data before any per-module policy is read.
+        if (managed && name.startsWith('mods/')) continue;
         const digest = hash(buffers.get(name));
         if (name.startsWith('mods/')) {
             const type = distribution.fileTypes && distribution.fileTypes[name] || (/\.(?:md|txt)$/i.test(name) || /(?:^|\/)(?:LICENSE|NOTICE)$/i.test(name) ? 'documentation' : /\/module\.json$/.test(name) ? 'descriptor' : 'code');
@@ -54,8 +91,10 @@ function buildManifest({ root = path.resolve(__dirname, '..'), outputRoot, versi
     const legacyFiles = {}, finalFiles = Object.assign({}, files), written = [];
     for (const name of Array.from(buffers.keys()).sort()) {
         write(outputRoot, name, buffers.get(name)); written.push(name);
-        const transportName = transportPrefix + '/' + name;
-        write(outputRoot, transportName, buffers.get(name)); legacyFiles[transportName] = hash(buffers.get(name)); written.push(transportName);
+        if (Object.prototype.hasOwnProperty.call(files, name)) {
+            const transportName = transportPrefix + '/' + name;
+            write(outputRoot, transportName, buffers.get(name)); legacyFiles[transportName] = hash(buffers.get(name)); written.push(transportName);
+        }
     }
     write(outputRoot, manifestRelative, manifestBytes); legacyFiles[manifestRelative] = transportManifestHash; written.push(manifestRelative);
     write(outputRoot, 'bin/update-electron.js', shim); finalFiles['bin/update-electron.js'] = hash(shim);

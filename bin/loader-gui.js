@@ -82,18 +82,23 @@ async function getInstallableMods(forceRefresh = false) {
 // Proxy Main
 let proxy = null;
 let proxyRunning = false;
+let proxyStarting = false;
 let mainWindowReady = false, mainRenderer = null, startupConfirming = false;
+let startupComplete = false;
 let finishStartup;
 const startupReady = new Promise(resolve => { finishStartup = resolve; });
 function confirmProductionGui() {
 	if (!mainWindowReady || !gui || !gui.window || mainRenderer !== gui.window.webContents || startupConfirming) return;
 	startupConfirming = true;
-	Promise.resolve().then(() => global.ToolboxProductionStartup.confirmGuiReady()).then(() => finishStartup({ ok: true })).catch(error => {
+	Promise.resolve().then(() => global.ToolboxProductionStartup.confirmGuiReady()).then(() => { startupComplete = true; finishStartup({ ok: true }); }).catch(error => {
 		finishStartup({ ok: false, error });
 		console.error('toolbox-upgrade startup confirmation failed: ' + error.message);
 		if (process.env.TOOLBOX_GUI_TEST !== '1') require('electron').dialog.showErrorBox('toolbox-upgrade startup error', error.message);
 		app.exit(1);
 	});
+}
+function requireStartupComplete() {
+	if (!startupComplete || proxyStarting) throw Error('Toolbox is still preparing its core components. Try again after startup completes.');
 }
 function _StartProxy(ModuleFolder, ProxyConfig) {
 	if (proxy || proxyRunning)
@@ -119,13 +124,16 @@ function _StartProxy(ModuleFolder, ProxyConfig) {
 }
 
 async function StartProxy(ModuleFolder, ProxyConfig) {
-	if (proxy || proxyRunning)
+	if (proxy || proxyRunning || proxyStarting)
 		return false;
 
+	proxyStarting = true;
+	try {
 	if (process.env.TOOLBOX_GUI_TEST === '1') throw Error('Proxy start is disabled during GUI validation.');
 	const startup = await startupReady;
 	if (!startup.ok) throw startup.error;
 	require('./native-gate.cjs').assertReady();
+	await require('./core-modules.cjs').ensureCoreModules({ root: path.join(__dirname, '..') });
 
 	if (ProxyConfig.noupdate) {
 		console.warn(mui.get("loader-gui/warning-noupdate-1"));
@@ -137,7 +145,7 @@ async function StartProxy(ModuleFolder, ProxyConfig) {
 		const autoUpdate = require("./update");
 
 		try {
-			const updateResult = await autoUpdate(ModuleFolder, ProxyConfig.updatelog, true, ProxyConfig.branch || 'master');
+			const updateResult = await autoUpdate(ModuleFolder, ProxyConfig.updatelog, true, ProxyConfig.branch || 'master', true);
 			updateResult.legacy.forEach(mod => console.warn(mui.get("loader-gui/warning-update-mod-not-supported", { "name": mod.name })));
 			updateResult.failed.forEach(mod => console.error(mui.get("loader-gui/error-update-mod-failed", { "name": mod.name })));
 		} catch (e) {
@@ -146,7 +154,9 @@ async function StartProxy(ModuleFolder, ProxyConfig) {
 		}
 	}
 
+	await require('./core-modules.cjs').ensureCoreModules({ root: path.join(__dirname, '..') });
 	return _StartProxy(ModuleFolder, ProxyConfig);
+	} finally { proxyStarting = false; }
 }
 
 async function StopProxy() {
@@ -234,7 +244,7 @@ GUIBridge.on("init", (event, _) => {
 		console.log(mui.get("loader-gui/proxy-starting"));
 		StartProxy(ModuleFolder, config).then((result) => {
 			event.sender.send("proxy running", result);
-		});
+		}).catch(error => { event.sender.send("proxy running", false); showError(String(error.message || error)); });
 	}
 });
 
@@ -281,6 +291,7 @@ GUIBridge.on("get installable mods", (event, _) => {
 
 GUIBridge.on("install mod", (event, modInfo) => {
 	if (process.env.TOOLBOX_GUI_TEST === '1') throw Error("Module installation is disabled during GUI validation.");
+	requireStartupComplete();
 	if (!modInfo || typeof modInfo.name !== "string") throw Error("Invalid module installation request.");
 	installModule(ModuleFolder, modInfo);
 	console.log(mui.get("loader-gui/mod-installed", { "name": modInfo.name }));
@@ -288,6 +299,7 @@ GUIBridge.on("install mod", (event, modInfo) => {
 });
 
 GUIBridge.on("toggle mod load", (event, modInfo) => {
+	requireStartupComplete();
 	modInfo = GUIBridge.installedModule(modInfo, ModuleFolder);
 	toggleLoad(modInfo);
 	console.log(mui.get("loader-gui/mod-load-toggled", { "enabled": modInfo.disabled, "name": modInfo.rawName }));
@@ -295,6 +307,7 @@ GUIBridge.on("toggle mod load", (event, modInfo) => {
 });
 
 GUIBridge.on("toggle mod autoupdate", (event, modInfo) => {
+	requireStartupComplete();
 	modInfo = GUIBridge.installedModule(modInfo, ModuleFolder);
 	toggleAutoUpdate(modInfo);
 	console.log(mui.get("loader-gui/mod-updates-toggled", { "updatesEnabled": modInfo.disableAutoUpdate, "name": modInfo.rawName }));
@@ -302,6 +315,7 @@ GUIBridge.on("toggle mod autoupdate", (event, modInfo) => {
 });
 
 GUIBridge.on("uninstall mod", (event, modInfo) => {
+	requireStartupComplete();
 	modInfo = GUIBridge.installedModule(modInfo, ModuleFolder);
 	uninstallModule(modInfo);
 	console.log(mui.get("loader-gui/mod-uninstalled", { "name": modInfo.rawName }));
