@@ -1,6 +1,6 @@
 'use strict';
 function generateShim({ transportManifestHash, transportManifestRelative, version, transportPrefix }) {
-    if (!/^[a-f0-9]{64}$/i.test(transportManifestHash) || !/^\d+\.\d+\.\d+$/.test(version) || transportPrefix !== '.toolbox-upgrade/releases/' + version || !['/transport-manifest.json', '/transport.json'].some(name => transportManifestRelative === transportPrefix + name)) throw Error('Invalid verified bridge generation inputs');
+    if (!/^[a-f0-9]{64}$/i.test(transportManifestHash) || !/^\d+\.\d+\.\d+$/.test(version) || transportPrefix !== '.toolbox-upgrade/releases/' + version + (version === '2.0.5' ? '-r2' : '') || !['/transport-manifest.json', '/transport.json'].some(name => transportManifestRelative === transportPrefix + name)) throw Error('Invalid verified bridge generation inputs');
     transportManifestHash = transportManifestHash.toLowerCase();
     return `'use strict';\n// Node 12-compatible late-loaded bridge; transport is verified before executing code.\n` +
 `const fs = process.versions.electron ? require('original-fs') : require('fs');

@@ -126,7 +126,7 @@ def verify_public(public):
         if module_paths != expected_module_paths or {n for n in listed if n.startswith("data/core-modules/")} != expected_bundle_paths:
             raise ValueError("Unbound or extra core-module bundle paths")
     transport = manifest["transport"]
-    prefix = ".toolbox-upgrade/releases/" + distribution["version"]
+    prefix = ".toolbox-upgrade/releases/" + distribution["version"] + ("-r2" if distribution["version"] == "2.0.5" else "")
     if transport["prefix"] != prefix or transport["manifest"] != prefix + "/transport-manifest.json":
         raise ValueError("Unexpected immutable transport location")
     transport_bytes = read_regular(public, transport["manifest"])

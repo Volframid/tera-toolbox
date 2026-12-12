@@ -35,6 +35,8 @@ The portable runtime is stored under `runtime/electron-45.7.0-win32-x64/`. Sourc
 
 ## Updates and existing installations
 
+The 2.0.5 maintenance update hides the two internal update directories in Windows Explorer. After a confirmed update, Toolbox removes verified obsolete migration files and completed staging copies. It retains the current recovery journal and helper, skips pending or failed updates and leaves unrecognized files alone. The application version stays at 2.0.5.
+
 The existing [Volframid/tera-toolbox](https://github.com/Volframid/tera-toolbox) update channel is retained. Its repository name does not change the product's **toolbox-upgrade** name.
 
 New portable installations use the **master** stable update channel, with Toolbox and module updates enabled. Existing installations retain their selected branch and update preferences. Users on the old stable Electron version receive the automatic transition when core updates are enabled and Toolbox is fully closed and reopened. Early modern 2.0.0/2.0.1 previews need the separate repair route described below.

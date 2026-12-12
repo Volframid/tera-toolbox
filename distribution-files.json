@@ -66,6 +66,7 @@
     "bin/update-channel.js",
     "bin/update-electron.js",
     "bin/update-self.js",
+    "bin/update-maintenance.cjs",
     "bin/update-transaction.cjs",
     "bin/update.js",
     "bin/utils.js",

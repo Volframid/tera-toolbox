@@ -19,13 +19,13 @@ function sourcePath(root, name) {
     return cursor;
 }
 function write(root, name, bytes) { const dest = path.join(root, name); fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.writeFileSync(dest, bytes, { flag: 'wx' }); }
-function buildManifest({ root = path.resolve(__dirname, '..'), outputRoot, version = '2.0.0', transportPrefix = '.toolbox-upgrade/releases/' + version, generateShim }) {
+function buildManifest({ root = path.resolve(__dirname, '..'), outputRoot, version = '2.0.0', transportPrefix = '.toolbox-upgrade/releases/' + version + (version === '2.0.5' ? '-r2' : ''), generateShim }) {
     root = fs.realpathSync(root);
     if (!outputRoot || typeof generateShim !== 'function') throw new Error('An explicit output directory and verified legacy shim generator are required.');
     outputRoot = path.resolve(outputRoot);
     if (outputRoot === root || root.startsWith(outputRoot + path.sep)) throw new Error('The public staging directory must be separate from source.');
     if (fs.existsSync(outputRoot) && fs.readdirSync(outputRoot).length) throw new Error('Public staging directory must be empty.');
-    if (!/^[A-Za-z0-9._-]+$/.test(version) || transportPrefix !== '.toolbox-upgrade/releases/' + version) throw new Error('Unsafe immutable release prefix.');
+    if (!/^[A-Za-z0-9._-]+$/.test(version) || transportPrefix !== '.toolbox-upgrade/releases/' + version + (version === '2.0.5' ? '-r2' : '')) throw new Error('Unsafe immutable release prefix.');
     const distribution = JSON.parse(fs.readFileSync(path.join(root, 'distribution-files.json'), 'utf8'));
     if (!Array.isArray(distribution.files)) throw new Error('Distribution allowlist is missing.');
     const required = ['command', 'library', 'tera-game-state', 'external-interface'];

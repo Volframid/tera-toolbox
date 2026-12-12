@@ -105,6 +105,7 @@ function replaceOwned(root, stage, entry) {
         }
     }
 }
+let maintained = false;
 async function ensureCoreModules({ root = path.resolve(__dirname, '..'), sourceRoot = root } = {}) {
     root = realRoot(root); sourceRoot = realRoot(sourceRoot);
     const lock = loadLock(root), lease = lock.tryAcquire('Global\\toolbox-upgrade-' + hash(Buffer.from(root.toLowerCase())).toLowerCase());
@@ -126,6 +127,17 @@ async function ensureCoreModules({ root = path.resolve(__dirname, '..'), sourceR
             for (const entry of snapshot.files) {
                 const old = preserved.find(item => item.name === entry.name);
                 if (old ? !sameState(fileState(root, entry.name), old.before) : hash(readRegular(root, entry.name)) !== entry.hash) fail('ERR_CORE_MODULES_CONFLICT', 'Mandatory core component verification failed: ' + entry.name);
+            }
+            const startup = global.ToolboxProductionStartup;
+            if (!maintained && startup && !startup.test && root === sourceRoot && root === realRoot(startup.root)) {
+                maintained = true;
+                try {
+                    result.maintenance = require('./update-maintenance.cjs')(root, {
+                        checkedPath, present, identity, readRegular, hash, version: snapshot.version,
+                        helper: HELPER_SHA256, lock: LOCK_SHA256
+                    });
+                    for (const message of result.maintenance.warnings) console.warn('[maintenance] ' + message);
+                } catch (error) { console.warn('[maintenance] Deferred: ' + error.message); }
             }
         }
         if (!plan.length) { verifyTargets(); return result; }
