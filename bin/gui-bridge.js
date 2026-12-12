@@ -109,6 +109,7 @@ function install() {
         }
         event.returnValue = {
             config: registration.getConfig(),
+            appVersion: require('../package.json').version,
             languages: cachedBootstrapStatic.languages,
             credits: cachedBootstrapStatic.credits,
             supportUrl: cachedBootstrapStatic.supportUrl,

@@ -387,7 +387,7 @@ class TeraProxyGUI {
 		const guiIcon = path.join(__dirname, 'gui', 'assets', 'icon.ico')
 		mainWindowReady = false; mainRenderer = null;
 		this.window = new BrowserWindow({
-			title: "toolbox-upgrade",
+			title: "New Toolbox",
 			width: config?.gui?.width || 743,
 			height: config?.gui?.height || 514,
 			minWidth: 743,

@@ -6,9 +6,11 @@ TERA Toolbox with the Graphite interface, maintained by **CEM** and based on [te
 
 ## Download and run
 
-**Upgrading from 2.0.2 or 2.0.3** requires two complete launches with self-updates enabled. The first updates the installer and keeps the previous runtime. Once the window opens, fully exit Toolbox and open it again to install 2.0.4 and all four core modules. Wait for the final restart before starting the game. If a previously updated installation reports a missing transport manifest after staging, fully exit and reopen the Admin launcher to resume the pending update.
+The top-left corner of the window shows **New Toolbox** and the installed version. Users on 2.0.4 can fully exit and reopen Toolbox once to get this update.
 
-1. Download [toolbox-upgrade-v2.0.4-windows-x64.zip](https://github.com/Volframid/tera-toolbox/releases/download/v2.0.4/toolbox-upgrade-v2.0.4-windows-x64.zip). The portable ZIP includes its verified Electron runtime; GitHub's automatic source archives do not.
+**Upgrading from 2.0.2 or 2.0.3** requires two complete launches with self-updates enabled. The first updates the installer and keeps the previous runtime. Once the window opens, fully exit Toolbox and open it again to install 2.0.5 and all four core modules. Wait for the final restart before starting the game. If a previously updated installation reports a missing transport manifest after staging, fully exit and reopen the Admin launcher to resume the pending update.
+
+1. Download [toolbox-upgrade-v2.0.5-windows-x64.zip](https://github.com/Volframid/tera-toolbox/releases/download/v2.0.5/toolbox-upgrade-v2.0.5-windows-x64.zip). The portable ZIP includes its verified Electron runtime; GitHub's automatic source archives do not.
 2. Extract the entire archive into a writable folder. Run **TeraToolbox.exe** and approve its Windows administrator prompt.
 3. Click **Start Toolbox**, then start your game through its usual launcher. When switching Toolbox installations, close and restart the game so its client interface belongs to the intended installation.
 

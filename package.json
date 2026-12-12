@@ -1,6 +1,6 @@
 {
   "name": "toolbox-upgrade",
-  "version": "2.0.4",
+  "version": "2.0.5",
   "description": "toolbox-upgrade: TERA Toolbox with a verified bundled Electron runtime and Graphite interface.",
   "repository": {
     "type": "git",
@@ -25,8 +25,8 @@
     "hexy": "0.3.5"
   },
   "coreModules": {
-    "version": "2.0.4",
+    "version": "2.0.5",
     "manifest": "data/core-modules/manifest.json",
-    "sha256": "69f96a52088d1432d4344375d9c02b532d60e3ff291e60404bbf9120ca390503"
+    "sha256": "2e29261607b7c29e354468a29da323942ad67994a982ab47e8d0b0ada6a798d5"
   }
 }

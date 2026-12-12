@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "product": "toolbox-upgrade",
-  "release": "2.0.4",
+  "release": "2.0.5",
   "reviewed": "2026-12-12",
   "target": {
     "platform": "win32",

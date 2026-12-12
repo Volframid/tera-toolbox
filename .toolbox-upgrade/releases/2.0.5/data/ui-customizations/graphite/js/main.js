@@ -1,6 +1,7 @@
 'use strict';
 
 const bridge = window.ToolboxBridge, ipcRenderer = bridge.ipc;
+document.getElementById('app-version').textContent = 'v' + bridge.bootstrap.appVersion;
 const LanguageNames = bridge.bootstrap.languages;
 const shell = { openExternal: url => bridge.openExternal(url) };
 const appearance = window.ToolboxAppearance;
