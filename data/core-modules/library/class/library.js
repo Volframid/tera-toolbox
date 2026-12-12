@@ -61,11 +61,132 @@ class SkillClasserino{
     }
 }
 
+// All consumers of mod.require.library on this game connection share one instance.
+// The client interface returns static JSON data. Never share mutable result objects.
+const { serialize, deserialize } = require('v8');
+const ENTRY_LIMIT = 256 * 1024;
+const CACHE_LIMIT = 4 * 1024 * 1024;
+
+class Catalog {
+    constructor(mod) {
+        this.mod = mod;
+        this.clear();
+    }
+
+    itemName(id) { return this.mod.game.data.items.get(Number(id))?.name; }
+    buffName(id) { return this.mod.game.data.abnormalities.get(Number(id))?.name; }
+
+    clear() {
+        this.connection = this.mod.clientInterface;
+        this.entries = new Map();
+        this.pending = new Map();
+        this.bytes = this.hits = this.misses = this.joined = 0;
+    }
+
+    async query(path, args, findAll, children = true, filter = null) {
+        const connection = this.mod.clientInterface;
+        if (connection !== this.connection || connection?.closed) this.clear();
+        if (!connection || connection.closed ||
+            !args.every(arg => typeof arg === 'string' || typeof arg === 'boolean' || Number.isFinite(arg)) ||
+            !(filter === null || Array.isArray(filter) && filter.every(field => typeof field === 'string')))
+            return this.mod.queryData(path, args, findAll, children, filter);
+
+        const key = JSON.stringify([path, args, findAll, children, filter]);
+        const cached = this.entries.get(key);
+        if (cached) {
+            this.hits++;
+            this.entries.delete(key);
+            this.entries.set(key, cached);
+            return deserialize(cached);
+        }
+
+        const pending = this.pending;
+        if (pending.has(key)) {
+            this.joined++;
+            return structuredClone(await pending.get(key));
+        }
+        this.misses++;
+        const request = this.mod.queryData(path, args, findAll, children, filter);
+        pending.set(key, request);
+        try {
+            const result = await request;
+            if (result == null || pending !== this.pending || connection.closed ||
+                this.mod.clientInterface !== connection || key.length > 4096 ||
+                (Array.isArray(result) && result.length > 1024)) return result;
+            let data;
+            try { data = serialize(result); }
+            catch { return result; } // Caching must not turn a successful query into a failure.
+            if (data.length <= ENTRY_LIMIT) {
+                while (this.entries.size >= 128 || this.bytes + data.length > CACHE_LIMIT) {
+                    const oldest = this.entries.keys().next().value;
+                    this.bytes -= this.entries.get(oldest).length;
+                    this.entries.delete(oldest);
+                }
+                this.entries.set(key, data);
+                this.bytes += data.length;
+            }
+            return result;
+        } finally {
+            pending.delete(key);
+        }
+    }
+
+    subscriptions() {
+        // Snapshot only when requested. A repeated callback can be intentional.
+        const rows = new Map();
+        const count = (source, callback) => {
+            let row = rows.get(source);
+            if (!row) rows.set(source, row = { source, count: 0, callbacks: new Set() });
+            row.count++;
+            row.callbacks.add(callback);
+        };
+        for (const groups of this.mod.dispatch.hooks.values())
+            for (const group of groups)
+                for (const h of group.hooks)
+                    count(h.moduleName + ' / ' + h.name + '.' + h.definitionVersion, h.callback);
+        const game = this.mod.game;
+        for (const name of ['game', 'me', 'inventory', 'contract', 'party', 'glyphs', 'talents']) {
+            const emitter = name === 'game' ? game : game[name];
+            if (typeof emitter?.eventNames !== 'function') continue;
+            for (const event of emitter.eventNames())
+                for (const fn of emitter.listeners(event)) count(name + ' / ' + String(event), fn);
+        }
+        return Array.from(rows.values(), r => ({ source: r.source, count: r.count, repeated: r.count - r.callbacks.size }))
+            .sort((a, b) => b.repeated - a.repeated || b.count - a.count || a.source.localeCompare(b.source));
+    }
+
+    report(mode = 'status', arg, page) {
+        const say = text => this.mod.command.message(text.replace(/[<>\r\n]/g, ' ').slice(0, 215));
+        if (mode === 'item' || mode === 'buff') {
+            if (!/^\d+$/.test(arg)) return say('Use lib ' + mode + ' <id>.');
+            const name = mode === 'item' ? this.itemName(arg) : this.buffName(arg);
+            return say(mode + ' ' + arg + ' | ' + (name || 'Unknown or not loaded yet.'));
+        }
+        if (mode === 'hooks') {
+            if (!page && /^\d+$/.test(arg)) { page = arg; arg = undefined; }
+            const rows = this.subscriptions().filter(r => !arg || r.source.toLowerCase().includes(arg.toLowerCase()));
+            const pages = Math.max(1, Math.ceil(rows.length / 6));
+            const n = Math.min(pages, Math.max(1, parseInt(page, 10) || 1));
+            say('Subscriptions ' + rows.reduce((total, r) => total + r.count, 0) +
+                ' [' + n + '/' + pages + '] | repeated callbacks are review candidates.');
+            for (const r of rows.slice((n - 1) * 6, n * 6))
+                say(r.source + ' x' + r.count + (r.repeated ? ' | repeated ' + r.repeated : ''));
+            return;
+        }
+        if (mode === 'clear') this.clear();
+        const data = this.mod.game.data;
+        say('Items ' + data.items.size + ' | Buffs ' + data.abnormalities.size +
+            ' | Cached ' + this.entries.size + ' (' + Math.ceil(this.bytes / 1024) + ' KiB)' +
+            ' | Hits ' + this.hits + ' | Queries ' + this.misses + ' | Joined ' + this.joined);
+        say('lib item <id> | lib buff <id> | lib hooks [filter] [page] | lib clear');
+    }
+}
+
 class Library{
     async query(query, ...args) {
         args = [...args];
         try {
-            return await this.dispatch.queryData(query, args, args.length != 0);
+            return await this.catalog.query(query, args, args.length != 0);
         } catch(e) {
             if (e && e.code === 'ERR_CLIENT_DISCONNECTED') throw e;
             console.log("FATAL ERROR in Library. Failed to execute query:", query);
@@ -77,7 +198,7 @@ class Library{
         let ret = [];
 
         for(const [query, ...args] of queries) {
-            ret.push(await this.dispatch.queryData(query, args, true));
+            ret.push(await this.catalog.query(query, args, true));
         }
 
         return ret.reduce((acc, val)=> {
@@ -89,7 +210,7 @@ class Library{
     async queryF(query, concat=true, findAll=true, children=true, attributeFilter=null) {
         let result;
         try {
-            result = await this.dispatch.queryData(query, [], findAll, children, attributeFilter);
+            result = await this.catalog.query(query, [], findAll, children, attributeFilter);
         } catch(e) {
             if (e && e.code === 'ERR_CLIENT_DISCONNECTED') throw e;
             console.log("FATAL ERROR in Library. Failed to execute query:", query);
@@ -304,6 +425,7 @@ class Library{
 
     constructor(dispatch, mods) {
         this.dispatch = dispatch;
+        this.catalog = new Catalog(dispatch);
         dispatch.hook(...mods.packet.get_all("C_CHECK_VERSION"), {order: 100, filter: {fake: null}},()=> {
             this.version = dispatch.dispatch.protocolVersion;
             this.protocolVersion = dispatch.dispatch.protocolVersion;

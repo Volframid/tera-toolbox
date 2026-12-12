@@ -2,7 +2,7 @@
 
 The scanner compatibility implementation, CPU detector and both cipher implementations are supplied here. Original cipher credits and license are preserved in the sources and `crypto-LICENSE`. The administrative launcher and installation mutex sources are under `tools/native/`.
 
-Use an existing Windows x64 MSVC/Windows SDK developer environment and the official **Electron 45.6.1** headers and x64 `node.lib`. No build tool or header is downloaded by these scripts. Runtime binaries are not system Node.js headers.
+Use an existing Windows x64 MSVC/Windows SDK developer environment and the official **Electron 45.7.0** headers and x64 `node.lib`. No build tool or header is downloaded by these scripts. Runtime binaries are not system Node.js headers.
 
 `tools/build-native.cjs` builds the launcher or N-API installation mutex into an explicit output directory. `tools/build-compatibility.cmd` builds the scanner, CPU detector and cipher implementations. Run its command from an x64 Native Tools command prompt, passing the existing Electron headers directory and an empty output directory. Outputs are development artifacts and are never installed automatically.
 

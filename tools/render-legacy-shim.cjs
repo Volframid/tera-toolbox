@@ -6,7 +6,7 @@ function generateShim({ transportManifestHash, transportManifestRelative, versio
 `const fs = process.versions.electron ? require('original-fs') : require('fs');
 const path = require('path'), crypto = require('crypto');
 const root = path.resolve(__dirname, '..');
-const RequiredVersion = '45.6.1';
+const RequiredVersion = '45.7.0';
 const VERSION = ${JSON.stringify(version)}, PREFIX = ${JSON.stringify(transportPrefix)};
 const MANIFEST = ${JSON.stringify(transportManifestRelative)}, EXPECTED = ${JSON.stringify(transportManifestHash)};
 function sha(bytes) { return crypto.createHash('sha256').update(bytes).digest('hex'); }

@@ -1,0 +1,190 @@
+{
+  "schema": 1,
+  "version": "2.0.4",
+  "modules": {
+    "command": {
+      "files": {
+        "LICENSE": {
+          "hash": "589ED823E9A84C56FEB95AC58E7CF384626B9CBF4FDA2A907BC36E103DE1BAD2",
+          "type": "documentation"
+        },
+        "README.md": {
+          "hash": "E418881B7DC9783957411119C26B2B52CBE5CD05D57A10D7519D924C862FDAED",
+          "type": "documentation"
+        },
+        "index.js": {
+          "hash": "70B78EE9D08473EDEE3ED34AB5A7367687DEA539C7BC8EA205A3E0F82E8C6308",
+          "type": "code"
+        },
+        "manifest.json": {
+          "hash": "6ED59226A2225E0121008EAF478E4D21DAF68AC98B2ABE619657CE4E5DFF026D",
+          "type": "code"
+        },
+        "module.json": {
+          "hash": "A52DB6E2F103740B04C849778ED7F793C436A896B80A08CA835DBCF38715B199",
+          "type": "descriptor",
+          "overwrite": false
+        },
+        "settings_migrator.js": {
+          "hash": "8C0A46A38FA41E7058E574DC89705004C3271CD8938E202AA07E5C4CE97E8C57",
+          "type": "code"
+        }
+      }
+    },
+    "library": {
+      "files": {
+        "README.md": {
+          "hash": "E06FBF018F4A44FD48190653E801B87DA6C9BD023D9BE6D5DC4CDB014AEE938E",
+          "type": "documentation"
+        },
+        "class/effect.js": {
+          "hash": "77C902A60571A995D2AF95CA0ACB60BF9E866A308340F70140B5652028B94FFB",
+          "type": "code"
+        },
+        "class/entity.js": {
+          "hash": "F8BB180DAE7E509FF486E520BDFC26A8BDE4CA7F30A3C0E10E5A6F24DCA2268B",
+          "type": "code"
+        },
+        "class/library.js": {
+          "hash": "8839A3E0A675810A1A285DEF4A9048680E41CB9D90B0C73F2F495246AE914263",
+          "type": "code"
+        },
+        "class/packet.js": {
+          "hash": "E95C1B5EAE6F5E51E92770B39D07ABE612791E721B9237217A7F58E98C87E2AA",
+          "type": "code"
+        },
+        "class/player.js": {
+          "hash": "FB1BF76A05689123D81420CBBD72D53F545018C49BC0A266812E262B86D8AC5E",
+          "type": "code"
+        },
+        "index.js": {
+          "hash": "B65928A674484A9855F8AFB526FFB4EB982D910674E4172231CCCEA3059A1E7E",
+          "type": "code"
+        },
+        "manifest.json": {
+          "hash": "CCD7A7BDD3A1E0D999DC88CC0A4FCC7A1CE76762E7AE443D8FAE80302D7ED16C",
+          "type": "code"
+        },
+        "module.json": {
+          "hash": "3433C1C5C75150BE986E9E049C8003353FA85BDC4970C8A1EA0453ED6E6D0730",
+          "type": "descriptor",
+          "overwrite": false
+        }
+      }
+    },
+    "tera-game-state": {
+      "files": {
+        "README.md": {
+          "hash": "D1AFB5B1788C98B762ECC2CC29DB922A346E29C6BC62E57769DFBC9CB6AFF683",
+          "type": "documentation"
+        },
+        "doc/contract.md": {
+          "hash": "F872EC8AC7FDD48C7CC7EF1B5CD164B6221B467F0CE422ED30F3E2FEE187CD59",
+          "type": "documentation"
+        },
+        "doc/data.md": {
+          "hash": "82470C169C0354F6500F0456804D72C310EF3EA63CC2C4677B0CBDD17798F850",
+          "type": "documentation"
+        },
+        "doc/glyphs.md": {
+          "hash": "282CD028C37E8AFA28DD22BCD1D638BCEB1447E60858A8A6B21FE327D874B4BE",
+          "type": "documentation"
+        },
+        "doc/inventory.md": {
+          "hash": "E1380FB5D129F439F6F7132241CFAE07CD03A9DC962366308766952B76D60CA4",
+          "type": "documentation"
+        },
+        "doc/me.md": {
+          "hash": "80239E1D6D6E2AFEE5B0E330F476ABED736E69209A77CB462FBFEF227927E4E3",
+          "type": "documentation"
+        },
+        "doc/party.md": {
+          "hash": "B3F2CC47D24A0965F0EEEF0C09353720122738F1631A6263601F8B192C8CF2F4",
+          "type": "documentation"
+        },
+        "doc/talents.md": {
+          "hash": "659586DE327EEA7ED7D669DFB629304C0B118BCCF41F4C09B938A94A7914F01B",
+          "type": "documentation"
+        },
+        "index.js": {
+          "hash": "8058405011AD9A1178B72D5EAFA5075CC58444B60334B24D5494FEFCABD787AD",
+          "type": "code"
+        },
+        "lib/contract.js": {
+          "hash": "23B979179CAF0FE21B22501D166B4A393AF3BBABBFA48915DF1323C77142BACE",
+          "type": "code"
+        },
+        "lib/glyphs.js": {
+          "hash": "0C3C5E48F39FADC6AC0189712F78D2557E18EAAAE967044758CD89A42BBD59D2",
+          "type": "code"
+        },
+        "lib/inventory.js": {
+          "hash": "E636D0B844BB54CDDCC2F4A0516781600C7B2C3C7D72A2A3ADA950599ED7012C",
+          "type": "code"
+        },
+        "lib/me.js": {
+          "hash": "06CCD7E6AA10F175607F4671C3B6BD7AEB7000A7F6DA473FECBDF8394E74E28E",
+          "type": "code"
+        },
+        "lib/party.js": {
+          "hash": "FC0EB12676BA6FE1687D32D024FF265153AA562F095863FDAC5550B8DB250263",
+          "type": "code"
+        },
+        "lib/talents.js": {
+          "hash": "82364A1F92E7E82EB594C1D707ADA0435117C0BAF2172D7871DA1E8C598A061C",
+          "type": "code"
+        },
+        "manifest.json": {
+          "hash": "863A66299C504742C46D7F3025D6C15E8310B8D0494985BA1B6F12D88A57DB26",
+          "type": "code"
+        },
+        "module.json": {
+          "hash": "9743D6B6A6FD46C42BCCA6BD50958870EAD9B8ACF0282498BA5839AC4161CA07",
+          "type": "descriptor",
+          "overwrite": false
+        }
+      }
+    },
+    "external-interface": {
+      "files": {
+        "index.js": {
+          "hash": "B9E61A08F93E7FF4FC8BFCBD199154ECEC74EDF2A90BAF05F9A5CEE31847F2D8",
+          "type": "code"
+        },
+        "lib/control-interface.js": {
+          "hash": "1CB04F49718F77383BF8C89F4A520E5FA3C451CD0614609E8E2A27AF7A04F079",
+          "type": "code"
+        },
+        "lib/data-interface.js": {
+          "hash": "9DB068D26BA0010B6FC0099F50A495BC22918445A006D3DCF0D5D41C398D448A",
+          "type": "code"
+        },
+        "lib/external-interface.js": {
+          "hash": "15758219B1F1D97BDA33E0D5516066DD0A583FC13F6E956AC443AA61D09CC16F",
+          "type": "code"
+        },
+        "lib/helpers.js": {
+          "hash": "A5A1455E06A98078031C72F2E5E04718AE63DF5C8F4CBDE181C4F59525ED3250",
+          "type": "code"
+        },
+        "lib/rpc-handler.js": {
+          "hash": "0F0B49B2958D12AA2A7A4778D40697F9B359A4F3DE00FEC0E2B8D30675F5A177",
+          "type": "code"
+        },
+        "lib/rpc-server.js": {
+          "hash": "078B201AC781C47B552973E96C6249A6E80F11F4C266C0741D8AE00A54A08FB6",
+          "type": "code"
+        },
+        "manifest.json": {
+          "hash": "22744430F800A096687F45919FD54671AC3442262A7BD1A50838837BB6004A0D",
+          "type": "code"
+        },
+        "module.json": {
+          "hash": "5390F6492A1FE8B679EE04A59363C1CFD9A2A5555AE4A99FFB2FBD65A68013EB",
+          "type": "descriptor",
+          "overwrite": false
+        }
+      }
+    }
+  }
+}

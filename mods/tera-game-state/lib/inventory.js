@@ -15,7 +15,8 @@ class Inventory extends EventEmitter {
 
         this.pocketItems = new Proxy(Object.create(null), {
             get: (obj, key) => {
-                return key in pockets ? Object.values(this.pockets[key].slots) : [];
+                const pocket = Object.hasOwn(this.pockets, key) && this.pockets[key];
+                return pocket && pocket.slots ? Object.values(pocket.slots) : [];
             },
             set() {
                 throw new TypeError('Cannot set property of pocketItems');

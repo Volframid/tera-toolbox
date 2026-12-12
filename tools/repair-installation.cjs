@@ -21,7 +21,7 @@ function regular(root, name) {
     return fs.readFileSync(cursor);
 }
 function verifySource(source, manifest) {
-    const release = transaction.validateRelease(manifest.productionRelease);
+    const release = transaction.validateRelease(manifest.runtimeRelease);
     for (const file of release.files)
         if (hash(regular(source, file.name)) !== file.hash) failure('ERR_REPAIR_SOURCE', 'Repair source checksum mismatch: ' + file.name);
     return release;
@@ -107,7 +107,7 @@ async function repairInstallation({ source = path.resolve(__dirname, '..'), targ
         assertClosed(target, engine);
         await engine.recoverInstallation(target);
     }
-    const result = await engine.prepareTransaction({ root: target, sourceRoot: source, release: manifest.productionRelease, runtimeVerified });
+    const result = await engine.prepareTransaction({ root: target, sourceRoot: source, release: manifest.runtimeRelease, runtimeVerified });
     if (activate && result.restartRequired && !recoverAndLaunch) throw new Error('Update is verified and staged. Close Toolbox and use its Admin launcher to activate; repair does not modify a running installation.');
     const prepared = Object.assign({}, result, { recovery: path.join(target, '.toolbox-update'), legacyBackupArgument: backup || null });
     if (recoverAndLaunch && result.restartRequired) {

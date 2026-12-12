@@ -6,7 +6,9 @@ TERA Toolbox with the Graphite interface, maintained by **CEM** and based on [te
 
 ## Download and run
 
-1. Download [toolbox-upgrade-v2.0.3-windows-x64.zip](https://github.com/Volframid/tera-toolbox/releases/download/v2.0.3/toolbox-upgrade-v2.0.3-windows-x64.zip). The portable ZIP includes its verified Electron runtime; GitHub's automatic source archives do not.
+**Upgrading from 2.0.2 or 2.0.3** requires two complete launches with self-updates enabled. The first updates the installer and keeps the previous runtime. Once the window opens, fully exit Toolbox and open it again to install 2.0.4 and all four core modules. Wait for the final restart before starting the game. If a previously updated installation reports a missing transport manifest after staging, fully exit and reopen the Admin launcher to resume the pending update.
+
+1. Download [toolbox-upgrade-v2.0.4-windows-x64.zip](https://github.com/Volframid/tera-toolbox/releases/download/v2.0.4/toolbox-upgrade-v2.0.4-windows-x64.zip). The portable ZIP includes its verified Electron runtime; GitHub's automatic source archives do not.
 2. Extract the entire archive into a writable folder. Run **TeraToolbox.exe** and approve its Windows administrator prompt.
 3. Click **Start Toolbox**, then start your game through its usual launcher. When switching Toolbox installations, close and restart the game so its client interface belongs to the intended installation.
 
@@ -18,7 +20,7 @@ Protocol, server and module compatibility still depend on the game patch and ins
 
 | Component | Bundled target |
 | --- | --- |
-| Electron | 45.6.1, Windows x64 |
+| Electron | 45.7.0, Windows x64 |
 | Node.js supplied by Electron | 24.23.0 |
 | V8 supplied by Electron | 15.6, native module ABI 150 |
 | Default modules | command, library, tera-game-state, external-interface |
@@ -27,7 +29,7 @@ Electron provides Node.js and the JavaScript engine together. Installing a newer
 
 Native assets are checked before Toolbox starts. The optimized cipher is selected only when the CPU and operating system support its required instructions; a verified generic implementation covers other supported x64 CPUs. Missing or corrupt native components produce a visible error.
 
-The portable runtime is stored under `runtime/electron-45.6.1-win32-x64/`. Source checkouts need the same verified runtime before they can run; use the portable package for normal installation. Global Node.js, AutoHotkey, external tools and personal modules are not installed or upgraded by this release.
+The portable runtime is stored under `runtime/electron-45.7.0-win32-x64/`. Source checkouts need the same verified runtime before they can run; use the portable package for normal installation. Global Node.js, AutoHotkey, external tools and personal modules are not installed or upgraded by this release.
 
 ## Updates and existing installations
 
@@ -59,6 +61,14 @@ Glass transparency, background blur and custom image/video backgrounds are confi
 
 The main renderer and built-in module windows use sandboxing and context isolation. Modules with custom renderers that depend on CommonJS, Electron remote or custom privileged preloads require individual migration; weakening those controls is not a supported compatibility fix.
 
+## In-game diagnostics
+
+- `/8 help` lists registered commands. Try `/8 help search buff`, `/8 help module command`, `/8 help fav ext`, `/8 help favorites` or `/8 help conflicts`.
+- `/8 lib status` reports the shared DataCenter cache. Use `/8 lib item 986420`, `/8 lib buff 70258` or `/8 lib hooks` to inspect names and repeated subscriptions.
+- `/8 ext status` checks the stream and control endpoints. `/8 ext clients` lists local stream connections, queued bytes and last writes. Use `/8 ext label 1 Meter` with the displayed connection ID. The protocol has no verified app name. Labels expire on disconnect.
+- After a Meter interruption, check `/8 ext history` for the last six disconnects and their socket events. A remote close alone does not identify the cause.
+- `/8 ext stats` reports frames, bytes processed, bytes submitted across clients, writes encountering backpressure and control handler timing. Write completion samples cover the local socket only, at most once per second per connection. They do not measure game ping or time spent inside Meter.
+
 ## Source and packaging
 
 Public payloads use the explicit [distribution-files.json](distribution-files.json) allowlist. Only the four bundled module source trees are included. Private settings, other modules, logs, work directories, local journals and performance TODO files are excluded.
@@ -82,7 +92,7 @@ For a clean installation, extract the new portable package into a separate folde
 $env:ELECTRON_RUN_AS_NODE = '1'
 $env:ELECTRON_NO_ASAR = '1'
 Remove-Item Env:NODE_OPTIONS,Env:NODE_PATH,Env:TOOLBOX_GUI_TEST,Env:TOOLBOX_TEST_PROFILE -ErrorAction SilentlyContinue
-& '.\runtime\electron-45.6.1-win32-x64\electron.exe' '.\tools\repair-installation.cjs' --target 'C:\Your\Existing\Toolbox' --recover-and-launch
+& '.\runtime\electron-45.7.0-win32-x64\electron.exe' '.\tools\repair-installation.cjs' --target 'C:\Your\Existing\Toolbox' --recover-and-launch
 ```
 
 Replace the example target with the existing failed installation. Source and target must be different folders. The repair verifies the full portable source and runtime, validates the existing recovery helper, refuses live update owners, rolls back the owned failed transaction, and stages the new release before restarting. User settings and module preferences remain in place. The failure marker is cleared only after a normal successful GUI startup confirms the repaired update. Unrecognized files or ownership conflicts stop repair visibly.

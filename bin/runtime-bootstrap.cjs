@@ -34,7 +34,7 @@ async function handoff(engine, root) {
     return { restartRequired: true, id: info.id };
 }
 async function beginMajorUpgrade({ root, sourceRoot, transportManifest, transportHash }) {
-    if (!process.versions.electron || !['11.0.5', '45.6.1'].includes(process.versions.electron)) throw Error('Use the existing Admin TeraToolbox.exe entry point; no system Node installation is needed.');
+    if (!process.versions.electron || !['11.0.5', '45.6.1', '45.7.0'].includes(process.versions.electron)) throw Error('Use the existing Admin TeraToolbox.exe entry point; no system Node installation is needed.');
     const transaction = require(path.join(sourceRoot, 'bin/update-transaction.cjs')), engine = transaction.getEngine(root);
     requireAdmin(engine, root);
     const config = configuration(root);
@@ -44,7 +44,7 @@ async function beginMajorUpgrade({ root, sourceRoot, transportManifest, transpor
         const branch = String(config.branch || 'master').toLowerCase();
         if (!/^[a-z0-9._/-]+$/.test(branch) || branch.split('/').some(p => !p || p === '.' || p === '..')) throw Error('The configured update branch is invalid.');
         const Updater = require(path.join(sourceRoot, 'bin/update-self.js')), updater = new Updater(branch, { root });
-        const outer = await updater.downloadJSON(0, 'manifest.json'), release = outer && outer.productionRelease;
+        const outer = await updater.downloadJSON(0, 'manifest.json'), release = outer && outer.runtimeRelease;
         if (!release || release.version !== transportManifest.version || String(release.transportManifestHash).toLowerCase() !== transportHash.toLowerCase()) throw Error('The published release no longer matches this verified transport. Retry the existing Admin TeraToolbox.exe.');
         engine.validateRelease(release);
         const descriptor = value => ({ hash: String(typeof value === 'string' ? value : value && value.hash).toUpperCase(),

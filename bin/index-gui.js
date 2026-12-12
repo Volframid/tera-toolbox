@@ -202,6 +202,8 @@ async function updateSelf() {
     const filesChanged = await updater.run();
     if (errors.length > 0)
         return errors;
+    if (updater.restartRequired)
+        return 'resume-prepared';
     if (filesChanged)
         return await updateSelf();
     return null;
@@ -222,6 +224,18 @@ function main() {
 
         // Perform self-update
         updateSelf().then(errors => {
+            // Installed updates can lack the legacy transport. Resume only the
+            // already-prepared transaction through the pinned local bootstrap.
+            if (errors === 'resume-prepared') {
+                const file = path.join(__dirname, 'runtime-bootstrap.cjs');
+                const digest = require('crypto').createHash('sha256').update(require('fs').readFileSync(file)).digest('hex');
+                const expected = process.versions.electron === '45.6.1'
+                    ? 'ac3f5fc35c2cc84803b47f3e53a56e8b2734d5ecdebc9ec2fefe58f3a1192479'
+                    : '039cfb32f08decd2afe61c3e5ef07e458eb0db6260f6817f791f797986a8a2ae';
+                if (digest !== expected || !require('./update-transaction.cjs').getPending(path.join(__dirname, '..')))
+                    throw Error('Cannot verify the prepared update. Reopen TeraToolbox.exe to resume.');
+                return require(file).redirectFromLegacy(app);
+            }
             if (errors && errors.length > 0) {
                 let errmsg = `TERA Toolbox was unable to update itself. If the problem persists, ask here ${SupportURL} for help!\n\nThe full error message is:\n\n------------------------------\n`;
                 errmsg += errors.join('\n------------------------------\n');

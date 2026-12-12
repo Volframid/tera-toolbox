@@ -3,6 +3,16 @@ A generic library for Tera-Proxy.
 
 DO NOT INSTALLED IT AS "library-master" MAKE SURE IT'S NAMED "library"
 
+## Shared catalog and diagnostics
+
+Use `mod.require.library.catalog.itemName(id)` or `.buffName(id)` for the game language on this connection. Unknown or unloaded names return `undefined`. The catalog reuses game-state maps.
+
+- `/8 lib item 986420` and `/8 lib buff 70258` look up names.
+- `/8 lib status` shows catalog size, cached entries, hits, new queries and joined requests. `/8 lib clear` resets the query cache and counters.
+- `/8 lib hooks [filter] [page]` counts packet hooks and game-state listeners on demand. Try `/8 lib hooks inventory`. A repeated callback can be intentional. No listener is removed.
+
+Library's `query`, `queryM` and `queryF` share identical pending DataCenter requests. Small results use a per-connection least-recently-used cache with at most 128 entries, 256 KiB per value and 4 MiB of serialized values overall. Callers receive independent results. Direct `mod.queryData` calls are unchanged.
+
 ## Development examples
 
 ### How to import

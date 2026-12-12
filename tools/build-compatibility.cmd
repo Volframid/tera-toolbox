@@ -44,5 +44,5 @@ exit /b %errorlevel%
 
 :usage
 echo Use an existing x64 MSVC Native Tools prompt:
-echo build-compatibility.cmd "Electron 45.6.1 headers directory" "empty output directory"
+echo build-compatibility.cmd "Electron 45.7.0 headers directory" "empty output directory"
 exit /b 1

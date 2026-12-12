@@ -25,8 +25,8 @@ function probeRuntime(runtime) {
         if (error) { cannotRun(error); return; }
         let metadata;
         try { metadata = JSON.parse(stdout); } catch (_) { reject(failure('ERR_RUNTIME_COMPATIBILITY', 'The verified Electron runtime returned invalid compatibility metadata. The existing Toolbox core was not changed.')); return; }
-        if (!metadata || metadata.electron !== '45.6.1' || metadata.abi !== '150' || metadata.platform !== 'win32' || metadata.arch !== 'x64') {
-            reject(failure('ERR_RUNTIME_COMPATIBILITY', 'The verified Electron runtime does not match Electron 45.6.1 / ABI 150 / Windows x64. The existing Toolbox core was not changed.')); return;
+        if (!metadata || metadata.electron !== runtime.version || metadata.abi !== '150' || metadata.platform !== 'win32' || metadata.arch !== 'x64') {
+            reject(failure('ERR_RUNTIME_COMPATIBILITY', 'The verified Electron runtime does not match Electron ' + runtime.version + ' / ABI 150 / Windows x64. The existing Toolbox core was not changed.')); return;
         }
         resolve(runtime);
         }); } catch (error) { cannotRun(error); }
@@ -39,8 +39,11 @@ function inside(root, relative) {
     return target;
 }
 function getRuntimeSpec(sourceRoot = path.resolve(__dirname, '..')) {
-    const spec = JSON.parse(fs.readFileSync(path.join(sourceRoot, 'runtime.json'), 'utf8'));
-    if (spec.version !== '45.6.1' || spec.platform !== 'win32-x64' || spec.installPath !== 'runtime/electron-45.6.1-win32-x64' || spec.filesManifest !== 'bin/runtime-files.json' || !/^[a-f0-9]{64}$/.test(spec.sha256) || !Number.isSafeInteger(spec.bytes) || spec.bytes < 1) throw Error('Invalid production runtime specification');
+    const bytes = fs.readFileSync(path.join(sourceRoot, 'runtime.json'));
+    const spec = JSON.parse(bytes.toString('utf8'));
+    // During the installer-only transition both pinned runtime specifications are valid.
+    const previous = spec.version === '45.6.1' && zip.sha256(bytes) === '488702c27dcaf53ef0d858448c488fd2b0503608780f9d9c40a424626ac098b6';
+    if ((!previous && spec.version !== '45.7.0') || spec.platform !== 'win32-x64' || spec.installPath !== 'runtime/electron-' + spec.version + '-win32-x64' || spec.filesManifest !== 'bin/runtime-files.json' || !/^[a-f0-9]{64}$/.test(spec.sha256) || !Number.isSafeInteger(spec.bytes) || spec.bytes < 1) throw Error('Invalid production runtime specification');
     const inventory = JSON.parse(fs.readFileSync(inside(sourceRoot, spec.filesManifest), 'utf8'));
     if (inventory.version !== spec.version || inventory.platform !== spec.platform || !inventory.files || !inventory.files['electron.exe'] || inventory.files['electron.exe'].sha256 !== spec.executableSHA256) throw Error('Invalid production runtime inventory');
     for (const [name, data] of Object.entries(inventory.files)) { zip.safeName(name); if (!data || !Number.isSafeInteger(data.bytes) || data.bytes < 0 || !/^[a-f0-9]{64}$/.test(data.sha256)) throw Error('Invalid runtime file inventory'); }

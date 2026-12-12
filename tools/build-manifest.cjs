@@ -79,7 +79,8 @@ function buildManifest({ root = path.resolve(__dirname, '..'), outputRoot, versi
         } else files[name] = digest;
     }
     validateRelease({ schema: 2, version, files });
-    if (files['runtime.json'] !== COMPAT_RUNTIME_SHA256) throw new Error('The backward-safe runtime compatibility pin changed.');
+    // The pre-repair no-op must still reference the original installed runtime.
+    if (files['runtime.json'] !== 'F0949E96D54C0B4764500AB8C62B5CE5857ACA7B70CDBF780FEF7441354F5A29') throw new Error('The production runtime pin changed.');
     if (!files['bin/runtime-bootstrap.cjs']) throw new Error('The verified legacy transport entry is missing from the public allowlist.');
     const transportManifest = { version, entry: 'bin/runtime-bootstrap.cjs', files };
     const manifestBytes = Buffer.from(JSON.stringify(transportManifest, null, 2) + '\n'), transportManifestHash = hash(manifestBytes), manifestRelative = transportPrefix + '/transport-manifest.json';
@@ -104,7 +105,14 @@ function buildManifest({ root = path.resolve(__dirname, '..'), outputRoot, versi
         // Installed pre-repair updaters read only this view. Their unchanged
         // runtime specification makes it a no-op, never a partial core upgrade.
         release: { schema: 2, version: '2.0.0', files: { 'runtime.json': COMPAT_RUNTIME_SHA256 } },
-        productionRelease: { schema: 2, version, transportManifestHash, requiredModules: ['command', 'library', 'tera-game-state', 'external-interface'], files: finalFiles },
+        // The 45.6.1 installer rejects newer runtime.json files before committing.
+        // First upgrade only its updater, leaving the verified boot chain intact.
+        productionRelease: { schema: 2, version, files: {
+            'bin/index-gui.js': finalFiles['bin/index-gui.js'],
+            'bin/update-self.js': finalFiles['bin/update-self.js'],
+            'bin/runtime-manager.cjs': finalFiles['bin/runtime-manager.cjs']
+        } },
+        runtimeRelease: { schema: 2, version, transportManifestHash, requiredModules: ['command', 'library', 'tera-game-state', 'external-interface'], files: finalFiles },
         transport: { prefix: transportPrefix, manifest: manifestRelative, hash: transportManifestHash } };
     write(outputRoot, 'manifest.json', Buffer.from(JSON.stringify(manifest, null, 2) + '\n')); written.push('manifest.json');
     if (Object.keys(legacyFiles).pop() !== 'bin/update-electron.js' || Object.keys(legacyFiles).some(name => name !== 'bin/update-electron.js' && !name.startsWith(transportPrefix + '/'))) throw new Error('Legacy update view contains an active core overwrite.');

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2.0.3",
+  "version": "2.0.4",
   "modules": {
     "command": {
       "files": {
@@ -9,15 +9,15 @@
           "type": "documentation"
         },
         "README.md": {
-          "hash": "C88BF8C5751C58167D5BA4A0381EE55FD790ABC812FDE42483C181724CA2DD1D",
+          "hash": "E418881B7DC9783957411119C26B2B52CBE5CD05D57A10D7519D924C862FDAED",
           "type": "documentation"
         },
         "index.js": {
-          "hash": "4C35FB44AA505F6F9545E8ACF22DF16BBCC0896EFBFAF74CFFC68A2DA22A03BC",
+          "hash": "70B78EE9D08473EDEE3ED34AB5A7367687DEA539C7BC8EA205A3E0F82E8C6308",
           "type": "code"
         },
         "manifest.json": {
-          "hash": "0150120413FC906F1ABA8152A82C37021C93905B33D1A15AA72B2D7E6BB49361",
+          "hash": "6ED59226A2225E0121008EAF478E4D21DAF68AC98B2ABE619657CE4E5DFF026D",
           "type": "code"
         },
         "module.json": {
@@ -34,7 +34,7 @@
     "library": {
       "files": {
         "README.md": {
-          "hash": "C6A0560BA92924BFC0EFFA998E7E1C30ED1D4F603FBB4DD286D645370239EF8F",
+          "hash": "E06FBF018F4A44FD48190653E801B87DA6C9BD023D9BE6D5DC4CDB014AEE938E",
           "type": "documentation"
         },
         "class/effect.js": {
@@ -46,7 +46,7 @@
           "type": "code"
         },
         "class/library.js": {
-          "hash": "2C681D83D3BC9FDCC0288DD2C77313E4C60568F796BD88C68EF6B44D76548C61",
+          "hash": "8839A3E0A675810A1A285DEF4A9048680E41CB9D90B0C73F2F495246AE914263",
           "type": "code"
         },
         "class/packet.js": {
@@ -58,11 +58,11 @@
           "type": "code"
         },
         "index.js": {
-          "hash": "5A3D17C6AF89DA8353C8EC426BDA9CE065215BD87744A91BB6E2C696A72EE863",
+          "hash": "B65928A674484A9855F8AFB526FFB4EB982D910674E4172231CCCEA3059A1E7E",
           "type": "code"
         },
         "manifest.json": {
-          "hash": "E755BCA0CB6571061C2280964AD038B817E36290C28AECA9D183DD1F739ECB7A",
+          "hash": "CCD7A7BDD3A1E0D999DC88CC0A4FCC7A1CE76762E7AE443D8FAE80302D7ED16C",
           "type": "code"
         },
         "module.json": {
@@ -91,7 +91,7 @@
           "type": "documentation"
         },
         "doc/inventory.md": {
-          "hash": "A9CFF75B917845BBE4C1D37EA2BD6500597E30978156C066900D5115F0B5B22D",
+          "hash": "E1380FB5D129F439F6F7132241CFAE07CD03A9DC962366308766952B76D60CA4",
           "type": "documentation"
         },
         "doc/me.md": {
@@ -119,7 +119,7 @@
           "type": "code"
         },
         "lib/inventory.js": {
-          "hash": "B060F0A4930D2173DA1DC8E89D0C18A779E58CBDEF2E6F1622300D94F63F0F17",
+          "hash": "E636D0B844BB54CDDCC2F4A0516781600C7B2C3C7D72A2A3ADA950599ED7012C",
           "type": "code"
         },
         "lib/me.js": {
@@ -135,7 +135,7 @@
           "type": "code"
         },
         "manifest.json": {
-          "hash": "98573AFD1C0A04506B5636891422DECB3802B3F94B3B8B54ADF0211F95C278FD",
+          "hash": "863A66299C504742C46D7F3025D6C15E8310B8D0494985BA1B6F12D88A57DB26",
           "type": "code"
         },
         "module.json": {
@@ -156,7 +156,7 @@
           "type": "code"
         },
         "lib/data-interface.js": {
-          "hash": "7E390766283430765B7F2258EBED73D0BC83D778FD164035E137235E7AA720AD",
+          "hash": "9DB068D26BA0010B6FC0099F50A495BC22918445A006D3DCF0D5D41C398D448A",
           "type": "code"
         },
         "lib/external-interface.js": {
@@ -172,11 +172,11 @@
           "type": "code"
         },
         "lib/rpc-server.js": {
-          "hash": "003440BD3886C42BE8494946B959BDD4F2B1A1F528C1CC635D76D8C5EE9C2A09",
+          "hash": "078B201AC781C47B552973E96C6249A6E80F11F4C266C0741D8AE00A54A08FB6",
           "type": "code"
         },
         "manifest.json": {
-          "hash": "F22E0C52173BD7657A0D4715CCF7744FABCACB295EAC402E765911D403AB211A",
+          "hash": "22744430F800A096687F45919FD54671AC3442262A7BD1A50838837BB6004A0D",
           "type": "code"
         },
         "module.json": {

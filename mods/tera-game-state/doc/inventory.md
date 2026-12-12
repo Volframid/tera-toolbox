@@ -3,6 +3,10 @@ Submodule representing the player's inventory (equipment, bag, and pockets). Acc
 
 **You need to specifically request this submodule during your module's initialization by calling `mod.game.initialize`!**
 
+## pocketItems
+
+`mod.game.inventory.pocketItems[0]` lists bag items. Higher indexes select other pockets. Each read returns a new array of the current item references. Missing pockets and reads after reset return an empty array.
+
 # Functions
 ## isInEquipment
 - Checks whether the given item is in the equipment.

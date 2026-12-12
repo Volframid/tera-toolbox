@@ -94,7 +94,7 @@ bool Verify(const std::filesystem::path& file, const std::wstring& expectedPhysi
     held.push_back(std::move(handle)); return true;
 }
 bool VerifyRuntime(const std::filesystem::path& root, const std::wstring& physical, std::vector<Handle>& held) {
-    const auto directory = root / L"runtime" / L"electron-45.6.1-win32-x64";
+    const auto directory = root / L"runtime" / L"electron-45.7.0-win32-x64";
     const DWORD attr = GetFileAttributesW(directory.c_str());
     if (attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_REPARSE_POINT)) return false;
     std::set<std::wstring> expected;
@@ -107,7 +107,7 @@ bool VerifyRuntime(const std::filesystem::path& root, const std::wstring& physic
     }
     if (found != expected.size()) return false;
     for (const auto& item : RuntimeFiles) {
-        const auto relative = std::filesystem::path(L"runtime") / L"electron-45.6.1-win32-x64" / item.name;
+        const auto relative = std::filesystem::path(L"runtime") / L"electron-45.7.0-win32-x64" / item.name;
         if (!Verify(root / relative, (std::filesystem::path(physical) / relative).wstring(), item.sha, item.bytes, held)) return false;
     }
     return true;
@@ -152,7 +152,7 @@ bool BusyProcess(DWORD pid, const std::filesystem::path& root) {
     std::wstring executable(32768, L'\0'); DWORD size = static_cast<DWORD>(executable.size());
     if (!QueryFullProcessImageNameW(process.value, 0, executable.data(), &size)) return true;
     executable.resize(size);
-    return EqualPath(executable, (root / L"runtime" / L"electron-45.6.1-win32-x64" / L"electron.exe").wstring()) || EqualPath(executable, (root / L"node_modules" / L"electron" / L"dist" / L"electron.exe").wstring());
+    return EqualPath(executable, (root / L"runtime" / L"electron-45.6.1-win32-x64" / L"electron.exe").wstring()) || EqualPath(executable, (root / L"runtime" / L"electron-45.7.0-win32-x64" / L"electron.exe").wstring()) || EqualPath(executable, (root / L"node_modules" / L"electron" / L"dist" / L"electron.exe").wstring());
 }
 void SetMode(bool node) {
     if (!SetEnvironmentVariableW(L"ELECTRON_RUN_AS_NODE", node ? L"1" : nullptr) && GetLastError() != ERROR_ENVVAR_NOT_FOUND) throw std::runtime_error("Unable to prepare runtime mode");
@@ -178,7 +178,7 @@ int Launch() {
     if (Exists(root / L".toolbox-update" / L"failure.json")) return Report(L"Update recovery needs attention. See .toolbox-update/failure.json and use the verified toolbox-upgrade portable repair. No game processes were stopped.", ERROR_INVALID_DATA);
     std::vector<Handle> held;
     const bool target = VerifyRuntime(root, physical, held);
-    const auto targetExe = root / L"runtime" / L"electron-45.6.1-win32-x64" / L"electron.exe";
+    const auto targetExe = root / L"runtime" / L"electron-45.7.0-win32-x64" / L"electron.exe";
     auto executable = targetExe;
     if (!target) {
         held.clear(); const auto relative = std::filesystem::path(L"node_modules") / L"electron" / L"dist" / L"electron.exe";

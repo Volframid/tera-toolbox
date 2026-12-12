@@ -1,0 +1,312 @@
+{
+  "schema": 1,
+  "product": "toolbox-upgrade",
+  "release": "2.0.4",
+  "reviewed": "2026-12-12",
+  "target": {
+    "platform": "win32",
+    "architecture": "x64",
+    "electron": "45.7.0",
+    "node": "24.23.0",
+    "v8": "15.6.75.95-electron.18c05e8c3054c304",
+    "abi": 150
+  },
+  "runtime": {
+    "url": "https://github.com/electron/electron/releases/download/v45.7.0/electron-v45.7.0-win32-x64.zip",
+    "sha256": "911cf1d9f6f0af55971f53a3e316b5c22706eaba6c54095f976446932c3cfd82",
+    "licenseFiles": [
+      "runtime/electron-45.7.0-win32-x64/LICENSE",
+      "runtime/electron-45.7.0-win32-x64/LICENSES.chromium.html"
+    ]
+  },
+  "policy": "Compatible reviewed dependency versions are pinned. Electron supplies Node and V8. Global Node.js, AutoHotkey and personal modules are outside this distribution.",
+  "components": [
+    {
+      "name": "node-fetch",
+      "version": "2.7.0",
+      "origin": "https://registry.npmjs.org/node-fetch/-/node-fetch-2.7.0.tgz",
+      "archiveSHA256": "a70348669b01db602faf140e984e61b01c4380f9b4bf5e460b7960902412832b",
+      "integrity": "sha512-c4FRfUm/dbcWZ7U+1Wq0AwCyFL+3nt2bEw05wfxSz+DWpWsitgmSgYmy2dQdWyKC1694ELPqMs/YzUSNozLt8A==",
+      "license": "MIT",
+      "usage": "Vendored CommonJS dependency; no install lifecycle scripts executed."
+    },
+    {
+      "name": "whatwg-url",
+      "version": "5.0.0",
+      "origin": "https://registry.npmjs.org/whatwg-url/-/whatwg-url-5.0.0.tgz",
+      "archiveSHA256": "b09dc471f573a876eeac3902b8c1da62af5cdbbca2c6fba4a06f119f89cb7ed3",
+      "integrity": "sha512-saE57nupxk6v3HY35+jzBwYa0rKSy0XR8JSxZPwgLr7ys0IBzhGviA1/TUGJLmSVqs8pb9AnvICXEuOHLprYTw==",
+      "license": "MIT",
+      "usage": "Vendored CommonJS dependency; no install lifecycle scripts executed."
+    },
+    {
+      "name": "tr46",
+      "version": "0.0.3",
+      "origin": "https://registry.npmjs.org/tr46/-/tr46-0.0.3.tgz",
+      "archiveSHA256": "164ae1eb32cea353551bbc7f9358dcaae4ffabbe65ec37a92ca464a9570a2a0a",
+      "integrity": "sha512-N3WMsuqV66lT30CrXNbEjx4GEwlow3v6rr4mCcv6prnfwhS01rkgyFdjPNBYd9br7LpXV1+Emh01fHnq2Gdgrw==",
+      "license": "MIT",
+      "usage": "Vendored CommonJS dependency; no install lifecycle scripts executed."
+    },
+    {
+      "name": "webidl-conversions",
+      "version": "3.0.1",
+      "origin": "https://registry.npmjs.org/webidl-conversions/-/webidl-conversions-3.0.1.tgz",
+      "archiveSHA256": "e4dfc34b40947c2cf0038cd95fa6de21f4dac93224a7ad8e169205f5c2e22da8",
+      "integrity": "sha512-2JAn3z8AR6rjK8Sm8orRC0h/bcl/DqL7tRPdGZ4I1CjdF+EaMLmYxBHyXuKL849eucPFhvBoxMsflfOb8kxaeQ==",
+      "license": "BSD-2-Clause",
+      "usage": "Vendored CommonJS dependency; no install lifecycle scripts executed."
+    },
+    {
+      "name": "hexy",
+      "version": "0.3.5",
+      "origin": "https://registry.npmjs.org/hexy/-/hexy-0.3.5.tgz",
+      "archiveSHA256": "f7d2385e318582abf57c495c6c8bb92cd87a8ea5b2acd68a8bff0948215288aa",
+      "integrity": "sha512-UCP7TIZPXz5kxYJnNOym+9xaenxCLor/JyhKieo8y8/bJWunGh9xbhy3YrgYJUQ87WwfXGm05X330DszOfINZw==",
+      "license": "MIT",
+      "usage": "Vendored CommonJS dependency; no install lifecycle scripts executed."
+    },
+    {
+      "name": "jquery",
+      "version": "3.8.0",
+      "origin": "https://registry.npmjs.org/jquery/-/jquery-3.8.0.tgz",
+      "archiveSHA256": "8d962d4569b757756cf21fc5f72a5185cbf299e9c5b71a6995a65f57c5a0e48f",
+      "integrity": "sha512-AOYt0viqPysMUTq45O8gF9DuOnBT3Il/8WtM/TT8z/2QeGsZ70ImwSJtNFxznn2R71v8yIgaEunOGo82OY/f0g==",
+      "license": "MIT",
+      "usage": "Compatibility slim build in the fallback UI and built-in module settings; historical filenames retained."
+    },
+    {
+      "name": "@mdi/font",
+      "version": "5.9.55",
+      "origin": "https://registry.npmjs.org/@mdi/font/-/font-5.9.55.tgz",
+      "archiveSHA256": "c0515886107d9cf2eebb54283f14a33568d7634017680c18a9bb276f258fa704",
+      "integrity": "sha512-jswRF6q3eq8NWpWiqct6q+6Fg/I7nUhrxYJfiEM8JJpap0wVJLQdbKtyS65GdlK7S7Ytnx3TTi/bmw+tBhkGmg==",
+      "license": "Apache-2.0",
+      "usage": "5.x compatible icon CSS and WOFF2 only."
+    },
+    {
+      "name": "binary-search",
+      "version": "1.3.6",
+      "origin": "https://registry.npmjs.org/binary-search/-/binary-search-1.3.6.tgz",
+      "archiveSHA256": "5e25f3045c4b7eb8a20fcc16def37f13e0dfb2b10038b0462adae6d7460516b6",
+      "integrity": "sha512-nbE1WxOTTrUWIfsfZ4aHGYu5DOuNkbxGokjV6Z2kxfJK3uaAb8zNK1muzOeipoLHZjInT4Br88BHpzevc681xA==",
+      "license": "CC0-1.0",
+      "usage": "Vendored CommonJS dependency; no install lifecycle scripts executed."
+    },
+    {
+      "name": "tera-client-interface",
+      "version": null,
+      "versionMeaning": "Bundled Toolbox fork metadata; not a claim of latest npm compatibility.",
+      "origin": "https://github.com/tera-private-toolbox/tera-toolbox/tree/5e9a7c0f88403cc7d8c2de8df01c8306d56bbe15",
+      "revisions": {
+        "node_modules/tera-client-interface/GPKManager.js": "e21b80af9a48fd28f6fe7e529ee37a8be0999f337124c2717d045eaea791e74d",
+        "node_modules/tera-client-interface/index.js": "88f1954aa8c71bccb49fbb937007f10c4d29a23b2afbbc06b3b55e3bdb8ec03a",
+        "node_modules/tera-client-interface/scanner/index.js": "2180825ae72398ab3fd6d1b9844c16783d024a4ee2031afe35862ccc6b0335d8",
+        "node_modules/tera-client-interface/scanner/scanner_150.node": "2c0f11b6510c9a6ce8804f39fae2ee0c9a08569fd302e16c203ae2a5660cb98f",
+        "node_modules/tera-client-interface/tera-client-interface-64.dll": "55efaed67f6b1a20d1e90f7c8dc8137c4cd221dfb8dc82bdd890cb4642271e26",
+        "node_modules/tera-client-interface/third party licenses": "1d1d8305cf44269e739dbe0ebd09f2b2c5a4b5ae97671aa5b325978377266c5f"
+      }
+    },
+    {
+      "name": "tera-data-parser",
+      "version": "1.0.0",
+      "versionMeaning": "Bundled Toolbox fork metadata; not a claim of latest npm compatibility.",
+      "origin": "https://github.com/tera-private-toolbox/tera-toolbox/tree/5e9a7c0f88403cc7d8c2de8df01c8306d56bbe15",
+      "revisions": {
+        "node_modules/tera-data-parser/README.md": "7de0f5933147e77e511159bdbac4b9f83d0edb54f1d3bafad01dd655159302bf",
+        "node_modules/tera-data-parser/lib/index.js": "94d6b6190f96e02ba3e26365846468bc95485f2d7140829e28948b627fe195a0",
+        "node_modules/tera-data-parser/lib/logger.js": "21ad1ba8b7be19d39e117e44577df64b87a5f213967a6594370b158fdf4677b3",
+        "node_modules/tera-data-parser/lib/parsers/def.js": "e2b09024855a03ea1ae8f0e3325ef5bd2f54ceffec0abd9d09a5dfb00ac8832d",
+        "node_modules/tera-data-parser/lib/parsers/index.js": "2c2115cdeba7d3f49bdca48efc759a0d2fb78803775feafdcf8aead767d2c168",
+        "node_modules/tera-data-parser/lib/parsers/map.js": "0f764a225018aa79c2dc1a42abb2799c35f04d56beafa164b301aa301b6463ed",
+        "node_modules/tera-data-parser/lib/protocol/compiler.js": "53ebb3fb4f486f26d701a0a7ee3225619596e77772353616a35832c84d2f31b3",
+        "node_modules/tera-data-parser/lib/protocol/index.js": "83088be7fa7034f789dc0c31c43818fd7842d536585e22f8453aac731d3b0b93",
+        "node_modules/tera-data-parser/lib/protocol/types/customize.js": "5f3d8e864f26bcd557a3b35ae7d63172b19377cf0b0484d67c953d9fa7cb30fa",
+        "node_modules/tera-data-parser/lib/protocol/types/index.js": "ab422a79c64b689eb6175f95cd5f26b2af5e8c256a2c5412ad5d28738a9fa290",
+        "node_modules/tera-data-parser/lib/protocol/types/skillid.js": "e5907ace632d92a050cc1826f12690ed9c1cde36999903d947c8245931823168",
+        "node_modules/tera-data-parser/package.json": "ebd3b30759d1e37ca05962119dc162714aeee8b563b0556a72f31eabb545281e"
+      }
+    },
+    {
+      "name": "tera-mod-management",
+      "version": null,
+      "versionMeaning": "Bundled Toolbox fork metadata; not a claim of latest npm compatibility.",
+      "origin": "https://github.com/tera-private-toolbox/tera-toolbox/tree/5e9a7c0f88403cc7d8c2de8df01c8306d56bbe15",
+      "revisions": {
+        "node_modules/tera-mod-management/README.md": "78d0d079a19fd985591e78babbe5d4eb8d7f9dff17a44f6b91da6e135b865dc2",
+        "node_modules/tera-mod-management/index.js": "3fa29f322a55ac3c8ac4f07c43e034fcb9f5bef1e625d23616ce3f78cb3255ba"
+      }
+    },
+    {
+      "name": "tera-mod-ui",
+      "version": null,
+      "versionMeaning": "Bundled Toolbox fork metadata; not a claim of latest npm compatibility.",
+      "origin": "https://github.com/tera-private-toolbox/tera-toolbox/tree/5e9a7c0f88403cc7d8c2de8df01c8306d56bbe15",
+      "revisions": {
+        "node_modules/tera-mod-ui/README.md": "93848e993a02e3796166312ad7210233bdd35ab4f6420211d4d760d96f8ac94d",
+        "node_modules/tera-mod-ui/global.js": "cc9ea4210ff3ad8d0aacb77cc9891d2ff5ea30fc34753b35be4fd3403d089634",
+        "node_modules/tera-mod-ui/host.js": "bf300dc635afc7e6aa297e17f93bf1808589a61da8494647911fbf6d8480e45f",
+        "node_modules/tera-mod-ui/index.js": "b028c5d1b8f39299a2aef2eeec5c16a2496723ce73798039c1b186959ad3125d",
+        "node_modules/tera-mod-ui/preload.js": "37767030c2a80ea6022c5291a6d67d6b67d0a316001a578ab3cf681b8afc5539",
+        "node_modules/tera-mod-ui/renderer.js": "045fb121249c0e2174842b72473899e3b7222a1c5c7727c990a6fd9d909d88ef",
+        "node_modules/tera-mod-ui/settings.js": "740d88e5747e2d92e2eaadd410a26c2ff6929a8ef1d407e077d5c1a54433b940",
+        "node_modules/tera-mod-ui/settings_ui/icon.ico": "ccd143f1b9f7e7ffcba8b4c58b756d655a72d991cd1906ae1791d6d9bc924bc4",
+        "node_modules/tera-mod-ui/settings_ui/index.css": "f08b5321bc117b3af36d1030f71e88cbb86fe97847992ab84884de7c13e33faa",
+        "node_modules/tera-mod-ui/settings_ui/index.html": "291eefe0648e7149fedbf813bb68a1325cf06d1b902bda330aee8d9c6b926bb0",
+        "node_modules/tera-mod-ui/settings_ui/index.js": "9846a4f7bbd3426b23f6af970a394e0bb5124ea38a29ca2c24c9e0fcf6e5447d",
+        "node_modules/tera-mod-ui/settings_ui/jquery-3.5.1.slim.min.js": "19fd3ef99683e7a0b7893a7d16a17b2957655175dafe24d8543ecc6c20cff9e0",
+        "node_modules/tera-mod-ui/settings_ui/themes/black.css": "2c88963d753347ca299878da09ae6c302f5b54e6903139ab43448e008db0378b",
+        "node_modules/tera-mod-ui/settings_ui/themes/classic-black.css": "00e9751f723da6d41fff061a6bf8acbbbb41588b121711114fa25e886fa3f483",
+        "node_modules/tera-mod-ui/settings_ui/themes/classic-pink.css": "c1edc7caf4a53a417fb60fc81bcfdea3884dd41811eb3f62c26432aaf6cd4aba",
+        "node_modules/tera-mod-ui/settings_ui/themes/classic-white.css": "ce955e06a2602ebe2e4f5c63f658aa8e6264802f1f8fecd3acbf38808d9f8899",
+        "node_modules/tera-mod-ui/settings_ui/themes/grey.css": "f0a6bdf944d0dfda701e8a4560d0bf2fcdb6aa975553b83e80cae714cfdb50c4",
+        "node_modules/tera-mod-ui/settings_ui/themes/pink.css": "bd97bc1d66bff9b81e7f29e1f9b32c6e2cdbeccfb221c4889c5c593a84768109",
+        "node_modules/tera-mod-ui/settings_ui/themes/white.css": "caf40023ca0ac04f56789b454d83b42fdf1dd60f059153116ab9192264f700e8"
+      }
+    },
+    {
+      "name": "tera-network-crypto",
+      "version": "1.0.0",
+      "versionMeaning": "Bundled Toolbox fork metadata; not a claim of latest npm compatibility.",
+      "origin": "https://github.com/tera-private-toolbox/tera-toolbox/tree/5e9a7c0f88403cc7d8c2de8df01c8306d56bbe15",
+      "revisions": {
+        "node_modules/tera-network-crypto/LICENSE": "4f790de5c89b6574782e0532f49af3bf918a5b179727809f0ac656294087df4d",
+        "node_modules/tera-network-crypto/README.md": "197070609bd0656ff0acf8a43f399ec5a34bc3aeab69f07694ddaf8f919bae89",
+        "node_modules/tera-network-crypto/bin/tera_crypto_cpu.node": "f840b0cb6c0405a1577724dbd5fc821fb9f85ad4782b6bbe381789acde594d10",
+        "node_modules/tera-network-crypto/bin/tera_network_crypto_150.node": "5f901331b0deeaf3d8db1ca20e55dfb5956299b4f6e242ce236fb0893aa60499",
+        "node_modules/tera-network-crypto/bin/tera_network_crypto_150_generic.node": "c765994e4e6222cd15dffdd85c2e0236393743ea2fb56cee3c972c9cc2391bba",
+        "node_modules/tera-network-crypto/index.js": "599211b66d361bc71228ee923a91335ba76e414d7ec68b7e6528b6bc89e092da",
+        "node_modules/tera-network-crypto/package.json": "e7ade7e39fda5d7e985f7aa5097513cabb348dfa1b66dbcea0919233696b1501"
+      }
+    },
+    {
+      "name": "tera-network-proxy",
+      "version": "1.0.0",
+      "versionMeaning": "Bundled Toolbox fork metadata; not a claim of latest npm compatibility.",
+      "origin": "https://github.com/tera-private-toolbox/tera-toolbox/tree/5e9a7c0f88403cc7d8c2de8df01c8306d56bbe15",
+      "revisions": {
+        "node_modules/tera-network-proxy/LICENSE": "53927bd0b739d38c87a0a82236fd9b070c2dfff11c0c119be50372005d5047ad",
+        "node_modules/tera-network-proxy/README.md": "39f99b3114ab9850b715a090758d73032e03a259993c195445a0943641436a47",
+        "node_modules/tera-network-proxy/lib/clients/FakeClient.js": "e5008a6616bd192cced5a01b215cd4612521c11ed450274f49c21455775f4c9a",
+        "node_modules/tera-network-proxy/lib/clients/RealClient.js": "9ae3f45e102572e1199f98459f80478167b79ea0f739f28ee25f7e0364b84cb4",
+        "node_modules/tera-network-proxy/lib/connection/dispatch.js": "4487b5366b6fc7e044c388881f0781fe678e97290109a2da3b906fdad6c1db0c",
+        "node_modules/tera-network-proxy/lib/connection/encryption/index.js": "3bb2aaf6111c903963aa0912bdd7a133ed2439c5b6efea5203619e29ec324bfc",
+        "node_modules/tera-network-proxy/lib/connection/encryption/sha0.js": "111a48639385ce04afdfbf8375928d126a02523e18233b07f7b1063071b448f9",
+        "node_modules/tera-network-proxy/lib/connection/index.js": "e472b4af905c7ffff007c452bd5a00ccdb4c98388e16d2748e941caa12d4fa95",
+        "node_modules/tera-network-proxy/lib/connection/integrity/data/padding.json": "3e3d0a72ffff257fc8609d550319c11d7669e9e433133629f2a0ae14270be455",
+        "node_modules/tera-network-proxy/lib/connection/integrity/hasPadding.js": "ccec21cba3f8c9416fb0f3f4e756d5cbb0d0023e26418a92000cb8b375d28931",
+        "node_modules/tera-network-proxy/lib/connection/integrity/index.js": "1d9aeb55ec7724e2134e8bdeb9195552f8dda2d3a0004489fb062b57742db3d0",
+        "node_modules/tera-network-proxy/lib/connection/integrity/packetIntegrity.js": "b318e11fdc5089247e5871304f47248674b49b658d71fb7f75e0bcfc4f709cde",
+        "node_modules/tera-network-proxy/lib/index.js": "09cdc9c41b1d98420bf7a22191a1b8b66709d99c29453900ab138cae1c217639",
+        "node_modules/tera-network-proxy/lib/logger.js": "21ad1ba8b7be19d39e117e44577df64b87a5f213967a6594370b158fdf4677b3",
+        "node_modules/tera-network-proxy/lib/packetBuffer.js": "a2d82abd852475a1256b304daa014e4671dd74ff528712c2491bbae2595fe37f",
+        "node_modules/tera-network-proxy/lib/packetBuilder.js": "bea6be1101ad3dea34b70bb7501d0aae1e037afda4f724ec56cf0fcf489940db",
+        "node_modules/tera-network-proxy/package.json": "9395fba89faa79b6c49c2a1837df2d289f622f3ef5a594534b9f614c5e32fcd9"
+      }
+    },
+    {
+      "name": "tera-toolbox-mui",
+      "version": null,
+      "versionMeaning": "Bundled Toolbox fork metadata; not a claim of latest npm compatibility.",
+      "origin": "https://github.com/tera-private-toolbox/tera-toolbox/tree/5e9a7c0f88403cc7d8c2de8df01c8306d56bbe15",
+      "revisions": {
+        "node_modules/tera-toolbox-mui/index.js": "2cff250c4e1cc80b661e03c66ed4220b10437d10b2f94085c95e51eb2089e845",
+        "node_modules/tera-toolbox-mui/language/ar.js": "cab8260f585bcd7b4f17b9541b377c472e846f82a40462f4175b90d66472e4a1",
+        "node_modules/tera-toolbox-mui/language/ba.js": "306994aa03d09cc5b41cf4c37eef811625c071a51b40c5701c365cb0d6f59145",
+        "node_modules/tera-toolbox-mui/language/de.js": "95e81e9ea3f0cd4fffa53f39e98446b21e4e3f41ff0051335d66155955b37f9a",
+        "node_modules/tera-toolbox-mui/language/en.js": "2130ef661605971ed968318694c5c0f19f0ebefde4584d22267de24e97d462a9",
+        "node_modules/tera-toolbox-mui/language/es.js": "5347fb3c409a2134cbad89a436cd91fd13bfff72196eadd0fc87ef726d4df8b8",
+        "node_modules/tera-toolbox-mui/language/it.js": "5d9b5802d240783acf3c7232ecd97a3facb3b03de81e09b6519a36e407282f8c",
+        "node_modules/tera-toolbox-mui/language/pl.js": "e10df22d77a7d2b31b45cf283b06dd285a76d327b3713095e859a17e66a4a2ab",
+        "node_modules/tera-toolbox-mui/language/pt-BR.js": "50005968540d7e62855e88d052c25e9c85a7e871f3d6622e48eebca3e51a2676",
+        "node_modules/tera-toolbox-mui/language/ru.js": "5a28c2eba2bf020ff9026fdc467f071e83e5e2a07bf0cc56756fd4ae9ffbd465",
+        "node_modules/tera-toolbox-mui/language/tr.js": "2fea538b8821b1a7e703f91aa3d91d2f32cf360a18554858952bc153ba9c210e",
+        "node_modules/tera-toolbox-mui/language/zh.js": "fb7ea7b1dedfd5a8df8fb63df351c56f01c4a1afe7a67cd32ddb760ea8d6df77"
+      }
+    },
+    {
+      "name": "tera-vec3",
+      "version": "1.0.0",
+      "versionMeaning": "Bundled Toolbox fork metadata; not a claim of latest npm compatibility.",
+      "origin": "https://github.com/tera-private-toolbox/tera-toolbox/tree/5e9a7c0f88403cc7d8c2de8df01c8306d56bbe15",
+      "revisions": {
+        "node_modules/tera-vec3/README.md": "447bcb10c3d3055fbf76efeb2b31fd4d86b4dc887747d53149ea5a3652c02a87",
+        "node_modules/tera-vec3/index.js": "5c39c0860b379130b32122c43eab0448cfb3852d965d308b3fdfa90b916eeab5",
+        "node_modules/tera-vec3/package.json": "daefc22e604a6941b4cb3cf27b0006828cf09f6d18306dc18f72782b67753bcd"
+      }
+    },
+    {
+      "name": "command",
+      "version": "1.1",
+      "versionMeaning": "Original module API label; compatibility patches identified by exact hashes.",
+      "origin": "https://raw.githubusercontent.com/Volframid/tera-toolbox/master/mods/command/",
+      "revisions": {
+        "mods/command/LICENSE": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
+        "mods/command/README.md": "c88bf8c5751c58167d5ba4a0381ee55fd790abc812fde42483c181724ca2dd1d",
+        "mods/command/index.js": "4c35fb44aa505f6f9545e8acf22df16bbcc0896efbfaf74cffc68a2da22a03bc",
+        "mods/command/manifest.json": "0150120413fc906f1aba8152a82c37021c93905b33d1a15aa72b2d7e6bb49361",
+        "mods/command/module.json": "a52db6e2f103740b04c849778ed7f793c436a896b80a08ca835dbcf38715b199",
+        "mods/command/settings_migrator.js": "8c0a46a38fa41e7058e574dc89705004c3271cd8938e202aa07e5c4ce97e8c57"
+      }
+    },
+    {
+      "name": "library",
+      "version": null,
+      "versionMeaning": "Original module API label; compatibility patches identified by exact hashes.",
+      "origin": "https://raw.githubusercontent.com/Volframid/tera-toolbox/master/mods/library/",
+      "revisions": {
+        "mods/library/README.md": "c6a0560ba92924bfc0effa998e7e1c30ed1d4f603fbb4dd286d645370239ef8f",
+        "mods/library/class/effect.js": "77c902a60571a995d2af95ca0acb60bf9e866a308340f70140b5652028b94ffb",
+        "mods/library/class/entity.js": "f8bb180dae7e509ff486e520bdfc26a8bde4ca7f30a3c0e10e5a6f24dca2268b",
+        "mods/library/class/library.js": "2c681d83d3bc9fdcc0288dd2c77313e4c60568f796bd88c68ef6b44d76548c61",
+        "mods/library/class/packet.js": "e95c1b5eae6f5e51e92770b39d07abe612791e721b9237217a7f58e98c87e2aa",
+        "mods/library/class/player.js": "fb1bf76a05689123d81420cbbd72d53f545018c49bc0a266812e262b86d8ac5e",
+        "mods/library/index.js": "5a3d17c6af89da8353c8ec426bda9ce065215bd87744a91bb6e2c696a72ee863",
+        "mods/library/manifest.json": "e755bca0cb6571061c2280964ad038b817e36290c28aeca9d183dd1f739ecb7a",
+        "mods/library/module.json": "3433c1c5c75150be986e9e049c8003353fa85bdc4970c8a1ea0453ed6e6d0730"
+      }
+    },
+    {
+      "name": "tera-game-state",
+      "version": "1.0",
+      "versionMeaning": "Original module API label; compatibility patches identified by exact hashes.",
+      "origin": "https://raw.githubusercontent.com/Volframid/tera-toolbox/master/mods/tera-game-state/",
+      "revisions": {
+        "mods/tera-game-state/README.md": "d1afb5b1788c98b762ecc2cc29db922a346e29c6bc62e57769dfbc9cb6aff683",
+        "mods/tera-game-state/doc/contract.md": "f872ec8ac7fdd48c7cc7ef1b5cd164b6221b467f0ce422ed30f3e2fee187cd59",
+        "mods/tera-game-state/doc/data.md": "82470c169c0354f6500f0456804d72c310ef3ea63cc2c4677b0cbdd17798f850",
+        "mods/tera-game-state/doc/glyphs.md": "282cd028c37e8afa28dd22bcd1d638bceb1447e60858a8a6b21fe327d874b4be",
+        "mods/tera-game-state/doc/inventory.md": "a9cff75b917845bbe4c1d37ea2bd6500597e30978156c066900d5115f0b5b22d",
+        "mods/tera-game-state/doc/me.md": "80239e1d6d6e2afee5b0e330f476abed736e69209a77cb462fbfef227927e4e3",
+        "mods/tera-game-state/doc/party.md": "b3f2cc47d24a0965f0eeef0c09353720122738f1631a6263601f8b192c8cf2f4",
+        "mods/tera-game-state/doc/talents.md": "659586de327eea7ed7d669dfb629304c0b118bccf41f4c09b938a94a7914f01b",
+        "mods/tera-game-state/index.js": "8058405011ad9a1178b72d5eafa5075cc58444b60334b24d5494fefcabd787ad",
+        "mods/tera-game-state/lib/contract.js": "23b979179caf0fe21b22501d166b4a393af3bbabbfa48915df1323c77142bace",
+        "mods/tera-game-state/lib/glyphs.js": "0c3c5e48f39fadc6ac0189712f78d2557e18eaaae967044758cd89a42bbd59d2",
+        "mods/tera-game-state/lib/inventory.js": "b060f0a4930d2173da1dc8e89d0c18a779e58cbdef2e6f1622300d94f63f0f17",
+        "mods/tera-game-state/lib/me.js": "06ccd7e6aa10f175607f4671c3b6bd7aeb7000a7f6da473fecbdf8394e74e28e",
+        "mods/tera-game-state/lib/party.js": "fc0eb12676ba6fe1687d32d024ff265153aa562f095863fdac5550b8db250263",
+        "mods/tera-game-state/lib/talents.js": "82364a1f92e7e82eb594c1d707ada0435117c0baf2172d7871da1e8c598a061c",
+        "mods/tera-game-state/manifest.json": "98573afd1c0a04506b5636891422decb3802b3f94b3b8b54adf0211f95c278fd",
+        "mods/tera-game-state/module.json": "9743d6b6a6fd46c42bcca6bd50958870ead9b8acf0282498ba5839ac4161ca07"
+      }
+    },
+    {
+      "name": "external-interface",
+      "version": null,
+      "versionMeaning": "Original module API label; compatibility patches identified by exact hashes.",
+      "origin": "https://raw.githubusercontent.com/Volframid/tera-toolbox/master/mods/external-interface/",
+      "revisions": {
+        "mods/external-interface/index.js": "b9e61a08f93e7ff4fc8bfcbd199154ecec74edf2a90baf05f9a5cee31847f2d8",
+        "mods/external-interface/lib/control-interface.js": "1cb04f49718f77383bf8c89f4a520e5fa3c451cd0614609e8e2a27af7a04f079",
+        "mods/external-interface/lib/data-interface.js": "7e390766283430765b7f2258ebed73d0bc83d778fd164035e137235e7aa720ad",
+        "mods/external-interface/lib/external-interface.js": "15758219b1f1d97bda33e0d5516066dd0a583fc13f6e956ac443aa61d09cc16f",
+        "mods/external-interface/lib/helpers.js": "a5a1455e06a98078031c72f2e5e04718ae63df5c8f4cbde181c4f59525ed3250",
+        "mods/external-interface/lib/rpc-handler.js": "0f0b49b2958d12aa2a7a4778d40697f9b359a4f3de00fec0e2b8d30675f5a177",
+        "mods/external-interface/lib/rpc-server.js": "003440bd3886c42be8494946b959bdd4f2b1a1f528c1cc635d76d8c5ee9c2a09",
+        "mods/external-interface/manifest.json": "f22e0c52173bd7657a0d4715ccf7744fabcacb295eac402e765911d403ab211a",
+        "mods/external-interface/module.json": "5390f6492a1fe8b679ee04a59363c1cfd9a2a5555ae4a99ffb2fbd65a68013eb"
+      }
+    }
+  ]
+}

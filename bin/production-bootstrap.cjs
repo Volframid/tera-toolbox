@@ -8,7 +8,7 @@ async function startProduction() {
     const { app, dialog } = require('electron');
     try {
         if (!app) throw Error('Launch toolbox-upgrade with TeraToolbox.exe.');
-        if (process.versions.electron !== '45.6.1' || process.versions.modules !== '150') {
+        if (process.versions.electron !== '45.7.0' || process.versions.modules !== '150') {
             await require('./runtime-bootstrap.cjs').redirectFromLegacy(app); return;
         }
         const test = process.env.TOOLBOX_GUI_TEST === '1';

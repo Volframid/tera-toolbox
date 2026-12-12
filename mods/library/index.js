@@ -19,6 +19,9 @@ class Library{
 			}
 		}
 
+        this.catalog = this.library.catalog;
+        this.command.add('lib', (...args) => this.catalog.report(...args));
+
 		function loadAllModules() {
 			for(let name of LOAD_MODULES) {
 				try {

@@ -40,10 +40,23 @@ class Updater extends EventEmitter {
         this.emit('check_start', serverIndex);
         try {
             const manifest = await this.downloadJSON(serverIndex, 'manifest.json');
-            const release = transaction.validateRelease(manifest.productionRelease);
-            const operations = transaction.planRelease(this.root, manifest.productionRelease).operations.map(file => ({ type: 'update', hash: file.hash, relpath: file.name, abspath: this.buildPath(file.name) }));
+            // Older clients read productionRelease and first install the updater files.
+            const targetRelease = manifest.runtimeRelease || manifest.productionRelease;
+            const release = transaction.validateRelease(targetRelease);
+            // A local candidate can be ahead of its stable channel. Never stage a downgrade.
+            const installed = require('../package.json').version;
+            const numeric = /^\d+\.\d+\.\d+$/;
+            if (numeric.test(installed) && numeric.test(release.version)) {
+                const local = installed.split('.').map(Number), remote = release.version.split('.').map(Number);
+                const first = local.findIndex((part, i) => part !== remote[i]);
+                if (first >= 0 && local[first] > remote[first]) {
+                    this.emit('check_success', serverIndex, []);
+                    return { serverIndex, operations: [], release: targetRelease };
+                }
+            }
+            const operations = transaction.planRelease(this.root, targetRelease).operations.map(file => ({ type: 'update', hash: file.hash, relpath: file.name, abspath: this.buildPath(file.name) }));
             this.emit('check_success', serverIndex, operations);
-            return { serverIndex, operations, release: manifest.productionRelease };
+            return { serverIndex, operations, release: targetRelease };
         } catch (error) { this.emit('check_fail', serverIndex, error); this.emit('check_fail_all'); return null; }
     }
     async run(checkResult = null) {

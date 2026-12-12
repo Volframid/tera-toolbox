@@ -1,22 +1,22 @@
 {
   "schema": 1,
   "product": "toolbox-upgrade",
-  "release": "2.0.3",
-  "reviewed": "2026-12-09",
+  "release": "2.0.4",
+  "reviewed": "2026-12-12",
   "target": {
     "platform": "win32",
     "architecture": "x64",
-    "electron": "45.6.1",
+    "electron": "45.7.0",
     "node": "24.23.0",
-    "v8": "15.6.75.95-electron.3a67486a9f260d90",
+    "v8": "15.6.75.95-electron.18c05e8c3054c304",
     "abi": 150
   },
   "runtime": {
-    "url": "https://github.com/electron/electron/releases/download/v45.6.1/electron-v45.6.1-win32-x64.zip",
-    "sha256": "e7677a96d51a3c6f4eb6b3d9fc68600f50720e31b9d9ce2f5afab1bbe091348d",
+    "url": "https://github.com/electron/electron/releases/download/v45.7.0/electron-v45.7.0-win32-x64.zip",
+    "sha256": "911cf1d9f6f0af55971f53a3e316b5c22706eaba6c54095f976446932c3cfd82",
     "licenseFiles": [
-      "runtime/electron-45.6.1-win32-x64/LICENSE",
-      "runtime/electron-45.6.1-win32-x64/LICENSES.chromium.html"
+      "runtime/electron-45.7.0-win32-x64/LICENSE",
+      "runtime/electron-45.7.0-win32-x64/LICENSES.chromium.html"
     ]
   },
   "policy": "Compatible reviewed dependency versions are pinned. Electron supplies Node and V8. Global Node.js, AutoHotkey and personal modules are outside this distribution.",

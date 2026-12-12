@@ -11,6 +11,8 @@ class CommandBase {
         this.loaded = false;
         this.queue = [];
         this.hooks = new Map();
+        this.details = new Map();
+        this.conflicts = [];
 
         mod.hook('S_LOGIN', 'event', () => { this.loaded = false; });
 
@@ -129,6 +131,7 @@ class CommandBase {
         });
 
         // Add own commands
+        this.add('help', this.help, this);
         this.add(['toolbox', 'proxy'], {
             $default() {
                 this.message(null, `TERA Toolbox commands:`);
@@ -229,47 +232,124 @@ class CommandBase {
         return false;
     }
 
-    add(cmd, cb, ctx) {
+    add(cmd, cb, ctx, owner = this.mod.info, token = null) {
+        const names = Array.isArray(cmd) ? cmd : [cmd];
+        const module = String(owner?.name || owner?.rawName || 'command');
+        const aliases = new Set();
+        // Validate the entire group first. Never leave a partial alias registered.
+        for (const name of names) {
+            if (typeof name !== 'string' || !name.length)
+                throw new Error('Command must be a non-empty string');
+            const key = name.toLowerCase();
+            const previous = this.details.get(key);
+            if (previous || aliases.has(key)) {
+                const conflict = key + ' | ' + (previous?.module || module) + ' vs ' + module;
+                if (!this.conflicts.includes(conflict)) {
+                    if (this.conflicts.length >= 32) this.conflicts.shift();
+                    this.conflicts.push(conflict);
+                }
+                throw new Error('Command already registered: ' + conflict);
+            }
+            aliases.add(key);
+        }
+
+        const routes = [];
+        function describe(tree, parent) {
+            for (const name of Object.keys(tree)) {
+                if (name.startsWith('$')) continue;
+                const route = (parent + name).toLowerCase();
+                routes.push(route);
+                if (tree[name] && typeof tree[name] === 'object') describe(tree[name], route + ' ');
+            }
+        }
         if (typeof cb === 'function') {
-            if (ctx !== undefined)
-                cb = cb.bind(ctx);
-        } else if (typeof cb === 'object') {
+            if (ctx !== undefined) cb = cb.bind(ctx);
+        } else if (cb && typeof cb === 'object') {
+            describe(cb, '');
             cb = makeSubCommandHandler(cb, ctx);
         } else {
             throw new Error('Callback must be a function or object');
         }
 
-        if (Array.isArray(cmd)) {
-            for (let c of cmd)
-                this.add(c, cb);
-            return;
+        const entry = { module, token, routes, aliases, description: String(owner?.description || ''),
+            label: String(owner?.options?.guiName || owner?.options?.cliName || module) };
+        for (const key of aliases) {
+            this.hooks.set(key, cb);
+            this.details.set(key, entry);
         }
-
-        if (typeof cmd !== 'string')
-            throw new Error('Command must be a string or array of strings');
-        if (cmd === '')
-            throw new Error('Command must not be an empty string');
-
-        cmd = cmd.toLowerCase();
-        if (this.hooks.has(cmd))
-            throw new Error(`Command already registered: ${cmd}`);
-
-        this.hooks.set(cmd, cb);
     }
 
-    remove(cmd) {
-        if (Array.isArray(cmd)) {
-            for (let c of cmd)
-                this.remove(c);
-            return;
+    remove(cmd, token = null) {
+        for (const name of Array.isArray(cmd) ? cmd : [cmd]) {
+            if (typeof name !== 'string' || !name.length) throw new Error('Invalid command');
+            const key = name.toLowerCase();
+            const entry = this.details.get(key);
+            if (!entry || entry.token !== token) continue;
+            entry.aliases.delete(key);
+            this.details.delete(key);
+            this.hooks.delete(key);
+        }
+    }
+
+    help(...args) {
+        const say = line => this.message(null, String(line).replace(/[<>\r\n]/g, ' ').slice(0, 215));
+        const mode = (args.shift() || '').toLowerCase();
+        const starred = new Set(Array.isArray(this.mod.settings.helpFavorites)
+            ? this.mod.settings.helpFavorites.filter(k => typeof k === 'string') : []);
+        if (mode === 'fav' && args.length) {
+            const key = args.join(' ').toLowerCase();
+            if (!starred.has(key) && !this.details.has(key)) return say('Unknown command. Try help search <text>.');
+            if (!starred.delete(key)) starred.add(key);
+            this.mod.settings.helpFavorites = [...starred];
+            this.mod.saveSettings();
+            return say(key + (starred.has(key) ? ' added to favorites.' : ' removed from favorites.'));
         }
 
-        if (typeof cmd !== 'string')
-            throw new Error('Command must be a string or array of strings');
-        if (cmd === '')
-            throw new Error('Command must not be an empty string');
-
-        this.hooks.delete(cmd.toLowerCase());
+        let page = 1;
+        if (/^\d+$/.test(mode)) page = Number(mode);
+        else if (args.length && /^\d+$/.test(args.at(-1)) && (args.length > 1 || mode !== 'search'))
+            page = Number(args.pop());
+        const query = args.join(' ').toLowerCase();
+        const rows = [];
+        const entries = [...new Set(this.details.values())].sort((a, b) => a.module.localeCompare(b.module));
+        let title = 'Commands';
+        if (mode === 'conflicts') {
+            title = 'Rejected registrations this session';
+            rows.push(...this.conflicts);
+        } else if (mode === 'favorites' || mode === 'fav') {
+            title = 'Favorites';
+            for (const name of starred) rows.push(name + ' | ' + (this.details.get(name)?.module || 'unloaded'));
+        } else {
+            const search = mode === 'search' || mode === 'find';
+            const module = mode === 'module';
+            const term = search || module ? query : (/^\d+$/.test(mode) ? '' : mode);
+            if (!term && (search || module)) return say('Use help search <text> or help module <name>.');
+            const match = !module && !search && this.details.get(term);
+            if (term) title = search ? 'Matches for ' + term : 'Help for ' + term;
+            const mark = key => (starred.has(key) ? '* ' : '') + key;
+            for (const entry of entries) {
+                const keys = [...entry.aliases];
+                const tags = [entry.module, entry.label, ...keys].join(' ').toLowerCase();
+                const exact = [entry.module, entry.label].some(v => v.toLowerCase() === term);
+                const group = term && !search && (module ? exact : match ? match === entry : exact);
+                if (term && !group && !search) continue;
+                const all = !term || group || tags.includes(term);
+                const routes = entry.routes.filter(route => all || route.includes(term));
+                if (!all && !routes.length) continue;
+                const prefix = keys.map(mark).join(' / ') + ' | ' + entry.module;
+                if (group && entry.description && !rows.length) rows.push(entry.description);
+                rows.push(prefix);
+                if (group || (search && !all)) {
+                    for (const route of routes) rows.push('  ' + keys[0] + ' ' + route);
+                }
+            }
+        }
+        const pages = Math.max(1, Math.ceil(rows.length / 7));
+        page = Math.min(pages, Math.max(1, page));
+        say(title + ' [' + page + '/' + pages + '] | Add a page number to continue.');
+        if (!rows.length) say('No entries.');
+        for (const row of rows.slice((page - 1) * 7, page * 7)) say(row);
+        if (!mode || !rows.length) say('help 2 | help search <text> | help module <name> | help <command> | help fav <command> | help favorites | help conflicts');
     }
 
     message(modName, msg) {
@@ -392,10 +472,11 @@ class Command {
         this.mod = mod;
         this.base = base || new CommandBase(mod);
         this.commands = new Set();
+        this.token = Symbol('command-owner');
     }
 
     destructor() {
-        this.base.remove(Array.from(this.commands));
+        this.base.remove(Array.from(this.commands), this.token);
         this.commands.clear();
     }
 
@@ -404,7 +485,7 @@ class Command {
     }
 
     add(cmd, cb, ctx) {
-        this.base.add(cmd, cb, ctx);
+        this.base.add(cmd, cb, ctx, this.mod.info, this.token);
 
         if (Array.isArray(cmd)) {
             for (let c of cmd)
@@ -415,7 +496,7 @@ class Command {
     }
 
     remove(cmd) {
-        this.base.remove(cmd);
+        this.base.remove(cmd, this.token);
 
         if (Array.isArray(cmd)) {
             for (let c of cmd)

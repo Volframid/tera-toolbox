@@ -11,12 +11,12 @@ const artifacts = [
     'node_modules/tera-client-interface/tera-client-interface-64.dll'
 ];
 function assertReady() {
-    if (process.platform !== 'win32' || process.arch !== 'x64' || process.versions.electron !== '45.6.1' || process.versions.modules !== '150')
-        throw Error('Use toolbox-upgrade with its bundled Electron 45.6.1 x64 runtime.');
+    if (process.platform !== 'win32' || process.arch !== 'x64' || process.versions.electron !== '45.7.0' || process.versions.modules !== '150')
+        throw Error('Use toolbox-upgrade with its bundled Electron 45.7.0 x64 runtime.');
     let manifest;
     try { manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')); }
     catch (_) { throw Error('Native compatibility validation is incomplete. Proxy startup was refused.'); }
-    if (manifest.schema !== 1 || manifest.target !== '45.6.1' || manifest.clientArchitecture !== 'x64' ||
+    if (manifest.schema !== 1 || manifest.target !== '45.7.0' || manifest.clientArchitecture !== 'x64' ||
         manifest.ownedScannerTests !== true || manifest.ownedChannelTests !== true ||
         manifest.scannerIndependentReview !== true || manifest.guiIndependentReview !== true)
         throw Error('Native compatibility review is incomplete. Proxy startup was refused.');

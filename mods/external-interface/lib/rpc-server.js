@@ -6,6 +6,7 @@ class RpcServer
 {
     constructor(mod, address, port)
     {
+        this.metrics = { requests: 0, errors: 0, ms: 0 };
         this.handler = new RpcHandler(mod);
         this.address = address;
         this.port = port;
@@ -28,6 +29,7 @@ class RpcServer
             req.on('end', () =>
             {
                 let rpcRequest = JSON.parse(body);
+                const start = performance.now();
                 var rpcResult = null;
                 var respType = 'result';
                 try
@@ -36,12 +38,15 @@ class RpcServer
                 }
                 catch (error)
                 {
+                    this.metrics.errors++;
                     respType = 'error';
                     rpcResult = {
                         'code': -1,
                         'message': error.toString()
                     };
                 }
+                this.metrics.requests++;
+                this.metrics.ms += performance.now() - start;
                 let jsonResponse = Helpers.buildResponse(rpcResult, rpcRequest.id, respType);
                 let stringResponse = JSON.stringify(jsonResponse);
                 //console.log(`\n------REQUEST------\n\t${JSON.stringify(rpcRequest)}\n------RESPONSE------\n\t${stringResponse}`);
@@ -52,6 +57,7 @@ class RpcServer
         });
         this.server.on('error', err =>
         {
+            this.lastError = err.code || 'unavailable';
             if (err.errno == 'EADDRINUSE')
             {
                 console.log(`[control-interface] Cannot connect (${err}). This might be caused by multi-clienting.`);

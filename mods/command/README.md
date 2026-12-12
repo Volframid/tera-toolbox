@@ -17,6 +17,17 @@ Type `/toolbox` or `/8` into chat to switch to the command line, then enter the 
 /toolbox mymod "This is a string containing 'quotes', \"similar quotes\", and \\backslashes."
 ```
 
+## Finding commands
+
+Type `/8 help` in game. Use `/8 help 2` for the next page. Each row lists aliases and their module.
+
+- `/8 help search buff` searches aliases, modules and declared subcommands.
+- `/8 help module command` lists one module's commands. Use `/8 help toolbox` for one command.
+- `/8 help fav toolbox` toggles a saved favorite. `/8 help favorites` also shows saved commands that are currently unloaded.
+- `/8 help conflicts` lists up to 32 rejected registrations this session. The first owner keeps its command.
+
+Append a page number to a list. Only registrations through Command are visible. Subcommands inside a function or a private chat hook cannot be inferred. Looking up a command never runs it.
+
 ## Developers
 To use Command in your module, you can just use `mod.command`. It is guaranteed to be installed, even if the user attempts to delete it.
 
