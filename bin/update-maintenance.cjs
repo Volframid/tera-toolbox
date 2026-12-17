@@ -5,6 +5,7 @@ const fs = process.versions.electron ? require('original-fs') : require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const retired = {
+    '2.0.5-r2': '6CBE31A50C5CCDB8C54A452C0A49326E3A4AB3C7EF051EA90D3E311D0B12E16C',
     '2.0.3': '9F2D353ED2D1719034B8BC1B5DF81C98A8CC66A3F9A13500F83F128B8E3ED4DB',
     '2.0.4': '9BCCBE409CA8EE407D1552541FEAAF6F787B592A5837760A4D923F5E446AA013',
     '2.0.5': '4C7391C2B5AB259FB119C27D66DC13342A72D1F5D19C84898777F94F79DD8438'
@@ -47,7 +48,7 @@ module.exports = function maintain(root, {checkedPath, present, identity, readRe
         if (!has(rel)) return;
         const manifest = inspect(rel + '/transport-manifest.json', digest);
         const data = JSON.parse(manifest.bytes);
-        if (data.version !== release) throw Error('Unexpected transport');
+        if (data.version !== (release === '2.0.5-r2' ? '2.0.5' : release)) throw Error('Unexpected transport');
         const entries = [], dirs = new Map();
         function walk(name) {
             const dir = at(name);

@@ -41,9 +41,10 @@ function inside(root, relative) {
 function getRuntimeSpec(sourceRoot = path.resolve(__dirname, '..')) {
     const bytes = fs.readFileSync(path.join(sourceRoot, 'runtime.json'));
     const spec = JSON.parse(bytes.toString('utf8'));
-    // During the installer-only transition both pinned runtime specifications are valid.
+    // During the installer-only transition the two prior runtime specifications require exact pins.
     const previous = spec.version === '45.6.1' && zip.sha256(bytes) === '488702c27dcaf53ef0d858448c488fd2b0503608780f9d9c40a424626ac098b6';
-    if ((!previous && spec.version !== '45.7.0') || spec.platform !== 'win32-x64' || spec.installPath !== 'runtime/electron-' + spec.version + '-win32-x64' || spec.filesManifest !== 'bin/runtime-files.json' || !/^[a-f0-9]{64}$/.test(spec.sha256) || !Number.isSafeInteger(spec.bytes) || spec.bytes < 1) throw Error('Invalid production runtime specification');
+    const previous457 = spec.version === '45.7.0' && zip.sha256(bytes) === 'f0949e96d54c0b4764500ab8c62b5ce5857aca7b70cdbf780fef7441354f5a29';
+    if ((!previous && !previous457 && spec.version !== '45.8.0') || spec.platform !== 'win32-x64' || spec.installPath !== 'runtime/electron-' + spec.version + '-win32-x64' || spec.filesManifest !== 'bin/runtime-files.json' || !/^[a-f0-9]{64}$/.test(spec.sha256) || !Number.isSafeInteger(spec.bytes) || spec.bytes < 1) throw Error('Invalid production runtime specification');
     const inventory = JSON.parse(fs.readFileSync(inside(sourceRoot, spec.filesManifest), 'utf8'));
     if (inventory.version !== spec.version || inventory.platform !== spec.platform || !inventory.files || !inventory.files['electron.exe'] || inventory.files['electron.exe'].sha256 !== spec.executableSHA256) throw Error('Invalid production runtime inventory');
     for (const [name, data] of Object.entries(inventory.files)) { zip.safeName(name); if (!data || !Number.isSafeInteger(data.bytes) || data.bytes < 0 || !/^[a-f0-9]{64}$/.test(data.sha256)) throw Error('Invalid runtime file inventory'); }

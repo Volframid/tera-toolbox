@@ -3,9 +3,9 @@
 const fs = process.versions.electron ? require('original-fs') : require('fs');
 const path = require('path'), crypto = require('crypto');
 const root = path.resolve(__dirname, '..');
-const RequiredVersion = '45.7.0';
-const VERSION = "2.0.5", PREFIX = ".toolbox-upgrade/releases/2.0.5-r2";
-const MANIFEST = ".toolbox-upgrade/releases/2.0.5-r2/transport-manifest.json", EXPECTED = "6cbe31a50c5ccdb8c54a452c0a49326e3a4ab3c7ef051ea90d3e311d0b12e16c";
+const RequiredVersion = '45.8.0';
+const VERSION = "2.0.6", PREFIX = ".toolbox-upgrade/releases/2.0.6";
+const MANIFEST = ".toolbox-upgrade/releases/2.0.6/transport-manifest.json", EXPECTED = "c9ebfc2f0e97e7f632b7ec57fa618954d7d2d057d7da2c90eccb39db19a9b719";
 function sha(bytes) { return crypto.createHash('sha256').update(bytes).digest('hex'); }
 function safe(relative) {
     if (typeof relative !== 'string' || !relative || /[\\:\x00-\x1f]/.test(relative) || relative.startsWith('/') || relative.split('/').some(p => !p || p === '.' || p === '..')) throw Error('Unsafe upgrade transport path');

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "target": "45.7.0",
+  "target": "45.8.0",
   "clientArchitecture": "x64",
   "ownedScannerTests": true,
   "ownedChannelTests": true,
@@ -22,18 +22,16 @@
     "Long-session behavior has not been quantified"
   ],
   "previousLiveVerification": {
-    "electron": "45.6.1",
-    "date": "2026-12-08",
-    "source": "User report from the current local Admin TeraToolbox.exe",
-    "gameConnection": "Reported working",
-    "lancer": "Reported smooth",
-    "archer": "Reported smooth and problem-free",
-    "longSession": "Not established",
-    "measuredLatencyGain": false
-  },
-  "liveVerification": {
+    "electron": "45.7.0",
     "date": "2026-12-12",
     "source": "User report on the 2.0.4 working build before the updater bridge",
+    "gameConnection": "Reported working",
+    "measuredLatencyGain": false,
+    "longSession": "Not established"
+  },
+  "liveVerification": {
+    "date": "2026-12-17",
+    "source": "User report on the tested 2.0.6 working build",
     "gameConnection": "Reported working",
     "measuredLatencyGain": false,
     "longSession": "Not established"

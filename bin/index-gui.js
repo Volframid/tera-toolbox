@@ -231,7 +231,9 @@ function main() {
                 const digest = require('crypto').createHash('sha256').update(require('fs').readFileSync(file)).digest('hex');
                 const expected = process.versions.electron === '45.6.1'
                     ? 'ac3f5fc35c2cc84803b47f3e53a56e8b2734d5ecdebc9ec2fefe58f3a1192479'
-                    : '039cfb32f08decd2afe61c3e5ef07e458eb0db6260f6817f791f797986a8a2ae';
+                    : process.versions.electron === '45.7.0'
+                        ? '039cfb32f08decd2afe61c3e5ef07e458eb0db6260f6817f791f797986a8a2ae'
+                        : process.versions.electron === '45.8.0' ? '02f79f1a1b655c3df743fbf2794776245419acfb19713a3e26c2932a31c72260' : null;
                 if (digest !== expected || !require('./update-transaction.cjs').getPending(path.join(__dirname, '..')))
                     throw Error('Cannot verify the prepared update. Reopen TeraToolbox.exe to resume.');
                 return require(file).redirectFromLegacy(app);

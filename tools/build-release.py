@@ -65,7 +65,9 @@ def verify_public(public):
     distribution = json.loads(read_regular(public, "distribution-files.json"))
     manifest = json.loads(read_regular(public, "manifest.json"))
     package = json.loads(read_regular(public, "package.json"))
-    release = manifest["runtimeRelease"]
+    if "runtimeRelease" in manifest:
+        raise ValueError("Old 45.7.0 clients must install the updater first")
+    release = manifest["fullRelease"]
     bridge = {name: release["files"][name] for name in ("bin/index-gui.js", "bin/update-self.js", "bin/runtime-manager.cjs")}
     if manifest["productionRelease"] != {"schema": 2, "version": release["version"], "files": bridge}:
         raise ValueError("Invalid first-stage installer update")
@@ -84,7 +86,7 @@ def verify_public(public):
     if len(listed) != len(set(name.lower() for name in listed)) or set(release["files"]) != set(listed) - {"manifest.json"} - module_paths:
         raise ValueError("Release graph differs from explicit public allowlist")
     root_payload = {name: read_regular(public, name) for name in listed}
-    if digest(root_payload["runtime.json"]) != 'f0949e96d54c0b4764500ab8c62b5ce5857aca7b70cdbf780fef7441354f5a29':
+    if digest(root_payload["runtime.json"]) != '8bb313518e00dcadc336de265decba6ea1028397f39c83ca46946c88f8680028':
         raise ValueError("Production runtime pin differs from the public payload")
     for name, value in release["files"].items():
         if digest(root_payload[name]) != expected_hash(value):
