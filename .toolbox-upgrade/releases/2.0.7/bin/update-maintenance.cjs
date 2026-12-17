@@ -5,6 +5,7 @@ const fs = process.versions.electron ? require('original-fs') : require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const retired = {
+    '2.0.6': 'C9EBFC2F0E97E7F632B7EC57FA618954D7D2D057D7DA2C90ECCB39DB19A9B719',
     '2.0.5-r2': '6CBE31A50C5CCDB8C54A452C0A49326E3A4AB3C7EF051EA90D3E311D0B12E16C',
     '2.0.3': '9F2D353ED2D1719034B8BC1B5DF81C98A8CC66A3F9A13500F83F128B8E3ED4DB',
     '2.0.4': '9BCCBE409CA8EE407D1552541FEAAF6F787B592A5837760A4D923F5E446AA013',
@@ -130,6 +131,7 @@ module.exports = function maintain(root, {checkedPath, present, identity, readRe
         if (id !== current && fs.readdirSync(at(rel)).length === 2) {
             remove(journal); remove(owner); empty(rel, ledger.directoryIdentity);
         }
+        return data.inventory;
     }
     if (unsafe()) return result;
     const shim = read('bin/update-electron.js').toString('utf8');
@@ -148,12 +150,47 @@ module.exports = function maintain(root, {checkedPath, present, identity, readRe
         hide(upgrade);
     }
     if (!has(state + '/last-result.json')) return result;
-    const receipt = JSON.parse(inspect(state + '/last-result.json', null, null, 1024 * 1024).bytes);
+    const confirmation = inspect(state + '/last-result.json', null, null, 1024 * 1024);
+    const receipt = JSON.parse(confirmation.bytes);
     if (!receipt || receipt.confirmed !== true || receipt.rolledBack || receipt.version !== version ||
         receipt.helperHash !== helper || receipt.lockHash !== lock || !/^[a-f0-9]{32}$/.test(receipt.id)) return result;
     inspect(state + '/recovery-bootstrap.cjs', helper);
     inspect(state + '/runtime-lock.node', lock);
-    compact(receipt.id, receipt.id);
+    const installed = compact(receipt.id, receipt.id);
+    attempt('Runtime cleanup', () => {
+        if (process.platform !== 'win32' || !has('runtime')) return;
+        const candidates = fs.readdirSync(at('runtime')).filter(n => /^electron-\d+\.\d+\.\d+-win32-x64$/.test(n));
+        if (candidates.length < 2) return;
+        const verified = name => {
+            const matches = installed.filter(item => item.name === name);
+            if (matches.length !== 1 || !matches[0].existed || !matches[0].hash) throw Error('Missing installed file ' + name);
+            return inspect(name, matches[0].hash).bytes;
+        };
+        const spec = JSON.parse(verified('runtime.json'));
+        const inventory = JSON.parse(verified('bin/runtime-files.json'));
+        if (spec.version !== inventory.version || spec.version !== process.versions.electron ||
+            spec.installPath !== 'runtime/electron-' + spec.version + '-win32-x64' ||
+            fs.realpathSync(process.execPath).toLowerCase() !== at(spec.installPath + '/electron.exe').toLowerCase()) return;
+        verified('TeraToolbox.exe');
+        for (const name of candidates) {
+            const old = name.slice('electron-'.length, -'-win32-x64'.length);
+            if (old === spec.version || !Object.prototype.hasOwnProperty.call(inventory.fingerprints, old)) continue;
+            const delta = old.split('.').map((n, i) => Number(n) - Number(spec.version.split('.')[i])).find(x => x !== 0);
+            if (!(delta < 0)) continue;
+            attempt(name, () => {
+                if (unsafe() || identity(at(confirmation.name)) !== confirmation.id) return;
+                const dir = at('runtime/' + name);
+                if (!fs.lstatSync(dir).isDirectory()) throw Error('Unexpected runtime path');
+                try {
+                    execFileSync(at('TeraToolbox.exe'), ['--retire-runtime=' + old + ':' + confirmation.digest],
+                        { windowsHide: true, stdio: 'ignore' });
+                } catch (error) {
+                    throw Error('Cleanup deferred. Check for locked or changed files (' + (error.status || error.code || error.message) + ').');
+                }
+                if (has('runtime/' + name)) throw Error('Runtime still in use');
+            });
+        }
+    });
     hide(state);
     if (!has(pin[1]) && has(upgrade + '/releases') && Object.entries(retired).some(([name, digest]) => {
         const file = upgrade + '/releases/' + name + '/transport-manifest.json';

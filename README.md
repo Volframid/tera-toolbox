@@ -6,11 +6,13 @@ TERA Toolbox with the Graphite interface, maintained by **CEM** and based on [te
 
 ## Download and run
 
-The top-left corner of the window shows **New Toolbox** and the installed version. Version 2.0.6 includes Electron 45.8.0 and Node.js 24.24.0.
+The top-left corner of the window shows **New Toolbox** and the installed version. Version 2.0.7 includes Electron 45.8.0 and Node.js 24.24.0.
 
-**Upgrading from 2.0.2 through 2.0.5 to 2.0.6** requires two complete launches with self-updates enabled. The first updates the installer and keeps the previous runtime. Once the window opens, fully exit Toolbox and open it again to install 2.0.6 and all four core modules. Wait for the final restart before starting the game. If a previously updated installation reports a missing transport manifest after staging, fully exit and reopen the Admin launcher to resume the pending update.
+**Upgrading from 2.0.6** requires one complete restart with self-updates enabled. Wait for v2.0.7 to appear before starting the game.
 
-1. Download [toolbox-upgrade-v2.0.6-windows-x64.zip](https://github.com/Volframid/tera-toolbox/releases/download/v2.0.6/toolbox-upgrade-v2.0.6-windows-x64.zip). The portable ZIP includes its verified Electron runtime; GitHub's automatic source archives do not.
+**Upgrading from 2.0.2 through 2.0.5 to 2.0.7** requires two complete launches with self-updates enabled. The first updates the installer and keeps the previous runtime. Once the window opens, fully exit Toolbox and open it again to install 2.0.7 and all four core modules. Wait for the final restart before starting the game. If a previously updated installation reports a missing transport manifest after staging, fully exit and reopen the Admin launcher to resume the pending update.
+
+1. Download [toolbox-upgrade-v2.0.7-windows-x64.zip](https://github.com/Volframid/tera-toolbox/releases/download/v2.0.7/toolbox-upgrade-v2.0.7-windows-x64.zip). The portable ZIP includes its verified Electron runtime; GitHub's automatic source archives do not.
 2. Extract the entire archive into a writable folder. Run **TeraToolbox.exe** and approve its Windows administrator prompt.
 3. Click **Start Toolbox**, then start your game through its usual launcher. When switching Toolbox installations, close and restart the game so its client interface belongs to the intended installation.
 
@@ -34,6 +36,8 @@ Native assets are checked before Toolbox starts. The optimized cipher is selecte
 The portable runtime is stored under `runtime/electron-45.8.0-win32-x64/`. Source checkouts need the same verified runtime before they can run; use the portable package for normal installation. Global Node.js, AutoHotkey, external tools and personal modules are not installed or upgraded by this release.
 
 ## Updates and existing installations
+
+After a confirmed update, Toolbox checks older bundled Electron versions and removes only verified, inactive copies. Locked, altered or unrecognized directories are left alone. Toolbox retries on a later startup after a lock is released.
 
 The 2.0.5 maintenance update hides the two internal update directories in Windows Explorer. After a confirmed update, Toolbox removes verified obsolete migration files and completed staging copies. It retains the current recovery journal and helper, skips pending or failed updates and leaves unrecognized files alone.
 

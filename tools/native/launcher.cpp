@@ -62,7 +62,7 @@ std::wstring RootPhysical(const std::filesystem::path& root) {
     if (handle.value == INVALID_HANDLE_VALUE) throw std::runtime_error("Unable to resolve installation root");
     return FinalPath(handle.value);
 }
-std::string Hash(HANDLE file) {
+std::string Hash(HANDLE file, const std::string* text = nullptr) {
     BCRYPT_ALG_HANDLE algorithm = nullptr; BCRYPT_HASH_HANDLE hash = nullptr; DWORD objectSize = 0, written = 0;
     if (BCryptOpenAlgorithmProvider(&algorithm, BCRYPT_SHA256_ALGORITHM, nullptr, 0) < 0) throw std::runtime_error("SHA256 provider failed");
     std::vector<unsigned char> object;
@@ -71,7 +71,10 @@ std::string Hash(HANDLE file) {
         object.resize(objectSize);
         if (BCryptCreateHash(algorithm, &hash, object.data(), objectSize, nullptr, 0, 0) < 0) throw std::runtime_error("SHA256 initialization failed");
         unsigned char buffer[65536]; DWORD count;
-        for (;;) {
+        if (text) {
+            if (BCryptHashData(hash, reinterpret_cast<PUCHAR>(const_cast<char*>(text->data())), static_cast<ULONG>(text->size()), 0) < 0)
+                throw std::runtime_error("SHA256 update failed");
+        } else for (;;) {
             if (!ReadFile(file, buffer, sizeof(buffer), &count, nullptr)) throw std::runtime_error("Verified file could not be read");
             if (!count) break;
             if (BCryptHashData(hash, buffer, count, 0) < 0) throw std::runtime_error("SHA256 update failed");
@@ -171,10 +174,120 @@ int Start(const std::filesystem::path& root, const std::filesystem::path& execut
     if (wait) { if (WaitForSingleObject(process.value, 300000) != WAIT_OBJECT_0) return Report(L"Runtime preparation did not finish. Use the verified portable release to repair this installation.", ERROR_TIMEOUT); DWORD result = 1; GetExitCodeProcess(process.value, &result); if (result) return Report(L"Runtime preparation failed. Existing user files were preserved; use the verified portable release to repair this installation.", result); }
     return 0;
 }
-int Launch() {
+// The confirmed GUI holds the installation mutex. Accept only a compiled old
+// runtime under this executable's root, never a caller-supplied filesystem path.
+int RetireRuntime(const std::filesystem::path& root, const std::wstring& physical, const std::wstring& request) {
+    namespace fs = std::filesystem;
+    const auto state = root / L".toolbox-update";
+    const auto receipt = state / L"last-result.json";
+    const auto runtime = root / L"runtime";
+    const auto ready = [&]() {
+        return !Exists(state / L"pending.json") && !Exists(state / L"failure.json") && IsFile(receipt);
+    };
+    if (!ready() || !EqualPath(root.wstring(), physical)) return ERROR_INVALID_STATE;
+    const auto separator = request.find(L':');
+    if (separator == std::wstring::npos || request.size() != separator + 65) return ERROR_INVALID_PARAMETER;
+    const auto version = request.substr(0, separator);
+    const auto digest = request.substr(separator + 1);
+    if (digest.find_first_not_of(L"0123456789ABCDEF") != std::wstring::npos) return ERROR_INVALID_PARAMETER;
+    std::string expected;
+    for (const auto ch : digest) expected.push_back(static_cast<char>(ch));
+    const auto pin = std::find_if(std::begin(Retired), std::end(Retired), [&](const auto& item) { return version == item.version; });
+    if (version.empty() || pin == std::end(Retired)) return ERROR_INVALID_PARAMETER;
+    std::vector<Handle> held;
+    if (!Verify(receipt, receipt.wstring(), expected, 0, held) ||
+        !Verify(root / L"runtime.json", (root / L"runtime.json").wstring(), RuntimeSpecSha, 0, held) ||
+        !VerifyRuntime(root, physical, held)) return ERROR_INVALID_DATA;
+    const auto record = ReadSmall(receipt);
+    if (record.find("\"confirmed\": true,") == std::string::npos || record.find(ReceiptVersion) == std::string::npos ||
+        record.find("\"rolledBack\"") != std::string::npos) return ERROR_INVALID_STATE;
+
+    const auto folder = runtime / (L"electron-" + version + L"-win32-x64");
+    auto open = [](const fs::path& path, bool directory, bool remove) {
+        Handle h(CreateFileW(path.c_str(), (directory ? FILE_READ_ATTRIBUTES : GENERIC_READ) | (remove ? DELETE : 0),
+            directory ? FILE_SHARE_READ | FILE_SHARE_WRITE : 0, nullptr, OPEN_EXISTING,
+            FILE_FLAG_OPEN_REPARSE_POINT | (directory ? FILE_FLAG_BACKUP_SEMANTICS : FILE_FLAG_SEQUENTIAL_SCAN), nullptr));
+        BY_HANDLE_FILE_INFORMATION info{};
+        if (h.value == INVALID_HANDLE_VALUE || !GetFileInformationByHandle(h.value, &info) ||
+            (info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) ||
+            ((info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0) != directory ||
+            (!directory && (info.nNumberOfLinks != 1 || (info.dwFileAttributes & FILE_ATTRIBUTE_READONLY))) ||
+            !EqualPath(FinalPath(h.value), path.wstring())) throw std::runtime_error("Runtime file changed or busy");
+        return h;
+    };
+    auto installation = open(root, true, false);
+    auto guard = open(state, true, false);
+    auto parent = open(runtime, true, false);
+    std::vector<Handle> dirs, files;
+    std::vector<std::string> rows;
+    size_t exe = SIZE_MAX;
+    auto visit = [&](auto&& self, const fs::path& dir) -> void {
+        dirs.push_back(open(dir, true, true));
+        for (const auto& entry : fs::directory_iterator(dir)) {
+            const auto& file = entry.path();
+            const auto attr = GetFileAttributesW(file.c_str());
+            if (attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_REPARSE_POINT)) throw std::runtime_error("Unexpected link");
+            if (attr & FILE_ATTRIBUTE_DIRECTORY) {
+                if (dirs.size() >= 64) throw std::runtime_error("Too many directories");
+                const auto before = files.size();
+                self(self, file);
+                if (files.size() == before) throw std::runtime_error("Unexpected empty directory");
+                continue;
+            }
+            if (files.size() >= pin->count) throw std::runtime_error("Unexpected file");
+            auto h = open(file, false, true);
+            LARGE_INTEGER size{};
+            if (!GetFileSizeEx(h.value, &size) || size.QuadPart < 0 || size.QuadPart > pin->largest) throw std::runtime_error("Unexpected size");
+            const auto name = file.lexically_relative(folder).generic_u8string();
+            if (name == "electron.exe") exe = files.size();
+            rows.push_back(name + "\t" + std::to_string(size.QuadPart) + "\t" + Hash(h.value) + "\n");
+            files.push_back(std::move(h));
+        }
+    };
+    visit(visit, folder);
+    if (files.size() != pin->count || exe == SIZE_MAX) return ERROR_INVALID_DATA;
+    std::sort(rows.begin(), rows.end());
+    std::string tree;
+    for (const auto& row : rows) tree += row;
+    if (Hash(INVALID_HANDLE_VALUE, &tree) != pin->digest || !ready()) return ERROR_INVALID_DATA;
+    // Keep every verified handle open until all deletion requests succeed.
+    // A mapped DLL can reject disposition even after a successful open.
+    auto disposition = [](Handle& handle, BOOLEAN value) {
+        FILE_DISPOSITION_INFO info{value};
+        return SetFileInformationByHandle(handle.value, FileDispositionInfo, &info, sizeof(info)) != FALSE;
+    };
+    std::swap(files.front().value, files[exe].value);
+    size_t marked = 0;
+    for (; marked < files.size(); ++marked) {
+#ifdef LAUNCHER_TEST
+        if (marked == 10 && GetEnvironmentVariableW(L"CEM_TEST_DISPOSITION_FAILURE", nullptr, 0)) break;
+#endif
+        if (!disposition(files[marked], TRUE)) break;
+    }
+    bool commit = false;
+    try { commit = marked == files.size() && ready(); }
+    catch (...) { commit = false; }
+    if (!commit) {
+        bool restored = true;
+        while (marked) if (!disposition(files[--marked], FALSE)) restored = false;
+        return restored ? ERROR_BUSY : ERROR_WRITE_FAULT;
+    }
+    files.clear();
+    while (!dirs.empty()) {
+        if (!disposition(dirs.back(), TRUE)) return ERROR_DIR_NOT_EMPTY;
+        dirs.pop_back();
+    }
+    return 0;
+}
+int Launch(const std::wstring& command) {
     std::vector<wchar_t> module(512);
     for (;;) { const DWORD length = GetModuleFileNameW(nullptr, module.data(), static_cast<DWORD>(module.size())); if (!length) return Report(L"Unable to locate toolbox-upgrade.", GetLastError()); if (length < module.size()) { module.resize(length); break; } if (module.size() >= 32768) return Report(L"The installation path is too long.", ERROR_FILENAME_EXCED_RANGE); module.resize(module.size() * 2); }
     const auto root = std::filesystem::path(std::wstring(module.begin(), module.end())).parent_path(); const auto physical = RootPhysical(root);
+    const std::wstring retire = L"--retire-runtime=";
+    if (command.compare(0, retire.size(), retire) == 0) {
+        try { return RetireRuntime(root, physical, command.substr(retire.size())); }
+        catch (...) { return ERROR_BUSY; }
+    }
     if (Exists(root / L".toolbox-update" / L"failure.json")) return Report(L"Update recovery needs attention. See .toolbox-update/failure.json and use the verified toolbox-upgrade portable repair. No game processes were stopped.", ERROR_INVALID_DATA);
     std::vector<Handle> held;
     const bool target = VerifyRuntime(root, physical, held);
@@ -203,10 +316,10 @@ int Launch() {
     if (!Verify(script, (std::filesystem::path(physical) / L"bin" / (target ? L"production-bootstrap.cjs" : L"runtime-bootstrap.cjs")).wstring(), expected, 0, held)) return Report(L"The verified production bootstrap is missing or changed. Use the complete verified portable release.", ERROR_INVALID_DATA);
     return Start(root, executable, script, L"", !target, !target);
 }
-int Run() { try { return Launch(); } catch (...) { return Report(L"Startup validation failed. Use the verified toolbox-upgrade portable release to repair this installation.", ERROR_INVALID_DATA); } }
+int Run(const std::wstring& command) { try { return Launch(command); } catch (...) { return Report(L"Startup validation failed. Use the verified toolbox-upgrade portable release to repair this installation.", ERROR_INVALID_DATA); } }
 }
 #ifdef LAUNCHER_TEST
-int wmain() { return Run(); }
+int wmain(int argc, wchar_t** argv) { return Run(argc == 2 ? argv[1] : L""); }
 #else
-int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) { return Run(); }
+int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR command, int) { return Run(command); }
 #endif
