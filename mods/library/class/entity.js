@@ -400,7 +400,7 @@ class EntityManager{
         dispatch.hook(...mods.packet.get_all("S_ACTION_END"), DEFAULT_HOOK_SETTINGS, this.sAction(true));
 
         // Mob hp got updated
-        dispatch.hook(...mods.packet.get_all("S_CREATURE_CHANGE_HP"), DEFAULT_HOOK_SETTINGS, e=> {
+        dispatch.hook(...mods.packet.get_all("S_CREATURE_CHANGE_HP"), {...DEFAULT_HOOK_SETTINGS, metadata: false}, e=> {
             const id = e.target.toString();
             const curHp = e.curHp;
             const maxHp = e.maxHp;
@@ -416,7 +416,7 @@ class EntityManager{
         });
 
         // Relation got updated
-        dispatch.hook(...mods.packet.get_all("S_CHANGE_RELATION"), DEFAULT_HOOK_SETTINGS, e=> {
+        dispatch.hook(...mods.packet.get_all("S_CHANGE_RELATION"), {...DEFAULT_HOOK_SETTINGS, metadata: false}, e=> {
             if(this.entities[e.target]) this.entities[e.target].relation = e.relation;
 
             let id = e.target.toString();

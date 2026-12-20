@@ -1,5 +1,5 @@
 {
-  "version": "45.8.0",
+  "version": "45.8.2",
   "platform": "win32-x64",
   "files": {
     "LICENSES.chromium.html": {
@@ -7,7 +7,7 @@
       "bytes": 5716797
     },
     "vk_swiftshader.dll": {
-      "sha256": "9cc90c20d7c5a3e7e63834fac5c28d50b083c44417400f356c6fb8285bb9c6e3",
+      "sha256": "e20febf70716a65e50a1f184ba07e5ed6a350f1a17ee3cb6cc514cdfda40797e",
       "bytes": 5456896
     },
     "locales/hr.pak": {
@@ -31,11 +31,11 @@
       "bytes": 1212171
     },
     "v8_context_snapshot.bin": {
-      "sha256": "3dae6abb2d9a78130d0e6b8e403a32fff11158fad2fb3caf91837794680d26ba",
+      "sha256": "cf7d5ce2552bc4f0541bb5fba70a2ee0eb59c8b8207a0b3cc3d713767cbebd66",
       "bytes": 753600
     },
     "vulkan-1.dll": {
-      "sha256": "bc072939e6d77d16382ce1c4d656d6ff98dae145899d43be3df46f7f984ecd1e",
+      "sha256": "cb3f6461d0e749908ceb031a2424ea84b644e1361a647b5ff88e3b97170cf873",
       "bytes": 957440
     },
     "locales/lt.pak": {
@@ -55,8 +55,8 @@
       "bytes": 1377483
     },
     "resources.pak": {
-      "sha256": "1cc2d2de3b54a089486d4ae32b197679a85cc4ddfb9f3b352fe46177a8778d87",
-      "bytes": 13225337
+      "sha256": "0385e425dff4beb67ed7c3c17e0b99eaced230bb898365c87be101b8944ee0b7",
+      "bytes": 13225363
     },
     "locales/sv.pak": {
       "sha256": "e0954024cca50468c5b8683372deaf51567b3cfdc775ee488c327c8f47bbb654",
@@ -107,7 +107,7 @@
       "bytes": 641339
     },
     "version": {
-      "sha256": "df9d283ca30000ceb6798c589ebab8631e3f609f5d10843deb3b49190568972a",
+      "sha256": "5120b74fddf7689233833945ec219d45d2b9dbbbd56199922552c69cad19cb6f",
       "bytes": 6
     },
     "locales/ms.pak": {
@@ -183,7 +183,7 @@
       "bytes": 1481173
     },
     "dxcompiler.dll": {
-      "sha256": "d3d0a96cc548bba6cd1fadadf114811ede3e3eccc230c2a532bcbbd1fbf62724",
+      "sha256": "c1a1c8f26b93f7ad453c7b3ffbdf9ebb48c6f695f0665095f41eb502eaa7147e",
       "bytes": 25784320
     },
     "locales/ta.pak": {
@@ -223,7 +223,7 @@
       "bytes": 1143039
     },
     "electron_wer.dll": {
-      "sha256": "b313fc009e0af3f6660914322f4a02f2b12315e718f151b6064bbbfe6713d546",
+      "sha256": "e84eb98156b3c52972b21ff58591a7aaa853dfcdf492567ea05d8bcf2933196d",
       "bytes": 425472
     },
     "locales/am.pak": {
@@ -231,7 +231,7 @@
       "bytes": 1037302
     },
     "snapshot_blob.bin": {
-      "sha256": "5d6b9b8614e4c658d36ba96f2e927fcff5f1e8711dd1227ca7603f8f820ca86e",
+      "sha256": "e92d25d1ff579dd43864d3f949dba86378c0bf242b296d91a964698bbb5ebf09",
       "bytes": 374568
     },
     "icudtl.dat": {
@@ -275,8 +275,8 @@
       "bytes": 592299
     },
     "electron.exe": {
-      "sha256": "89157408c8918e4fcc7377747d164d3ab9701a6367a95d2e196e24decfdfd801",
-      "bytes": 250905088
+      "sha256": "6c5e608d5ad6aabc47d95d1ff1769187f511c8d25a3c825ea8c06f47a2063391",
+      "bytes": 250922496
     },
     "locales/uk.pak": {
       "sha256": "e9d26214e799ec895304952223dd3a5d13d3041e3984378c710fef5626d4d880",
@@ -291,7 +291,7 @@
       "bytes": 782864
     },
     "ffmpeg.dll": {
-      "sha256": "0532e181ad601c169eeda7841b04c3211853e117e90062232276d3bf1e3b2573",
+      "sha256": "267cb4e0f138e1461555f44030ee9a175fde05638ed9e106ca912bc3e4de4ad1",
       "bytes": 3098112
     }
   },
@@ -310,6 +310,16 @@
       "digest": "fe3810c3f741235f2cd84884c84e082153d660267cb2814b46c8797f800a6026",
       "count": 73,
       "largest": 250905088
+    },
+    "45.8.1": {
+      "digest": "6eb7a7bcf07ba5ed5a3e5d7793797b93a1a3515a02794f496ae46bfe0348bfe3",
+      "count": 73,
+      "largest": 250901504
+    },
+    "45.8.2": {
+      "digest": "92f653d97c397fd2c559c19ef65649ec62af2d11a6a7013f89289db10833de19",
+      "count": 73,
+      "largest": 250922496
     }
   }
 }

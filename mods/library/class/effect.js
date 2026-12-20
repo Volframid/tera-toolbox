@@ -1,4 +1,4 @@
-const DEFAULT_HOOK_SETTINGS = {order: 1000, filter: {fake: null}};
+const DEFAULT_HOOK_SETTINGS = {order: 1000, metadata: false, filter: {fake: null}};
 
 class Effect{
     constructor(dispatch, mods) {

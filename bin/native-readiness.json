@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "target": "45.8.0",
+  "target": "45.8.2",
   "clientArchitecture": "x64",
   "ownedScannerTests": true,
   "ownedChannelTests": true,
   "scannerIndependentReview": true,
   "guiIndependentReview": true,
-  "liveGameVerified": true,
+  "liveGameVerified": false,
   "sha256": {
     "node_modules/tera-network-crypto/bin/tera_network_crypto_150.node": "5f901331b0deeaf3d8db1ca20e55dfb5956299b4f6e242ce236fb0893aa60499",
     "node_modules/tera-network-crypto/bin/tera_network_crypto_150_generic.node": "c765994e4e6222cd15dffdd85c2e0236393743ea2fb56cee3c972c9cc2391bba",
@@ -22,14 +22,7 @@
     "Long-session behavior has not been quantified"
   ],
   "previousLiveVerification": {
-    "electron": "45.7.0",
-    "date": "2026-12-12",
-    "source": "User report on the 2.0.4 working build before the updater bridge",
-    "gameConnection": "Reported working",
-    "measuredLatencyGain": false,
-    "longSession": "Not established"
-  },
-  "liveVerification": {
+    "electron": "45.8.0",
     "date": "2026-12-17",
     "source": "User report on the tested 2.0.6 working build",
     "gameConnection": "Reported working",

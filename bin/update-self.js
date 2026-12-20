@@ -41,7 +41,7 @@ class Updater extends EventEmitter {
         try {
             const manifest = await this.downloadJSON(serverIndex, 'manifest.json');
             // Older clients read productionRelease and first install the updater files.
-            const targetRelease = manifest.fullRelease || manifest.runtimeRelease || manifest.productionRelease;
+            const targetRelease = manifest.bundleRelease || manifest.fullRelease || manifest.runtimeRelease || manifest.productionRelease;
             const release = transaction.validateRelease(targetRelease);
             // A local candidate can be ahead of its stable channel. Never stage a downgrade.
             const installed = require('../package.json').version;

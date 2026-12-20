@@ -233,7 +233,9 @@ function main() {
                     ? 'ac3f5fc35c2cc84803b47f3e53a56e8b2734d5ecdebc9ec2fefe58f3a1192479'
                     : process.versions.electron === '45.7.0'
                         ? '039cfb32f08decd2afe61c3e5ef07e458eb0db6260f6817f791f797986a8a2ae'
-                        : process.versions.electron === '45.8.0' ? '02f79f1a1b655c3df743fbf2794776245419acfb19713a3e26c2932a31c72260' : null;
+                        : process.versions.electron === '45.8.0' ? '02f79f1a1b655c3df743fbf2794776245419acfb19713a3e26c2932a31c72260'
+                        : process.versions.electron === '45.8.1' ? '418d94cc1d2bb253c5b8f647ec5a4ba19d9722609b26af1e8abf629098cde9b8'
+                        : process.versions.electron === '45.8.2' ? '4353151370fe96d4e8f970fb0cc44aa27bf6def1aaa708da5bac6ec9a46807f8' : null;
                 if (digest !== expected || !require('./update-transaction.cjs').getPending(path.join(__dirname, '..')))
                     throw Error('Cannot verify the prepared update. Reopen TeraToolbox.exe to resume.');
                 return require(file).redirectFromLegacy(app);

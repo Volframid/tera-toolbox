@@ -1,5 +1,10 @@
 const DEFAULT_HOOK_SETTINGS = {order: -1001, filter: {fake: null}};
 
+// These callbacks consume fields only. Keep metadata on events exposed to other modules.
+const FIELD_HOOK_SETTINGS = {...DEFAULT_HOOK_SETTINGS, metadata: false};
+const CLIENT_MOVEMENT = {filter: {fake: null}, order: -10000, metadata: false};
+const SERVER_MOVEMENT = {filter: {fake: null}, order: 10000, metadata: false};
+
 const BASE_CLASS_SPEEDS = {
     0: 120,
     1: 100,
@@ -111,7 +116,7 @@ class player{
         this.sPlayerChangeStamina = (e) => {
             this.stamina = e.current;
         }
-        dispatch.hook(...mods.packet.get_all("S_PLAYER_CHANGE_STAMINA"), DEFAULT_HOOK_SETTINGS, this.sPlayerChangeStamina);
+        dispatch.hook(...mods.packet.get_all("S_PLAYER_CHANGE_STAMINA"), FIELD_HOOK_SETTINGS, this.sPlayerChangeStamina);
 
         // health
         this.s_creature_change_hp = e => {
@@ -119,7 +124,7 @@ class player{
             this.health = e.curHp;
             this.maxHealth = e.maxHp;
         }
-        dispatch.hook(...mods.packet.get_all("S_CREATURE_CHANGE_HP"), DEFAULT_HOOK_SETTINGS, this.s_creature_change_hp);
+        dispatch.hook(...mods.packet.get_all("S_CREATURE_CHANGE_HP"), FIELD_HOOK_SETTINGS, this.s_creature_change_hp);
 
         // mana
         this.s_player_change_mp = e => {
@@ -127,7 +132,7 @@ class player{
             this.mana = e.currentMp;
             this.maxMana = e.maxMp;
         }
-        dispatch.hook(...mods.packet.get_all("S_PLAYER_CHANGE_MP"), DEFAULT_HOOK_SETTINGS, this.s_player_change_mp);
+        dispatch.hook(...mods.packet.get_all("S_PLAYER_CHANGE_MP"), FIELD_HOOK_SETTINGS, this.s_player_change_mp);
 
         // Mount
         this.sLoadTopo = (e) => {
@@ -173,17 +178,22 @@ class player{
         }
         dispatch.hook(...mods.packet.get_all("S_PARTY_MEMBER_LIST"), DEFAULT_HOOK_SETTINGS, this.sPartyMemberList);
 
+        this.partyMemberUpdatesFixed = true;
         this.sPartyMemberStatUpdate = (e) => {
-            this.playersInParty.forEach((gameId, member)=> {
-                if(e.serverId !== member.serverId || e.playerId !== member.playerId) return;
+            this.playersInParty.forEach((member, gameId)=> {
+                if(!Number.isInteger(e.serverId) || !Number.isInteger(e.playerId) ||
+                    e.serverId !== member.serverId || e.playerId !== member.playerId ||
+                    (e.gameId != null && e.gameId !== gameId)) return;
                 this.playersInParty.set(gameId, { ...member, ...e, alive: !!e.alive });
             });
         }
         dispatch.hook(...mods.packet.get_all("S_PARTY_MEMBER_STAT_UPDATE"), DEFAULT_HOOK_SETTINGS, this.sPartyMemberStatUpdate);
 
         this.sPartyMemberIntervalPosUpdate = (e) => {
-            this.playersInParty.forEach((gameId, member)=> {
-                if(e.serverId !== member.serverId || e.playerId !== member.playerId) return;
+            this.playersInParty.forEach((member, gameId)=> {
+                if(!Number.isInteger(e.serverId) || !Number.isInteger(e.playerId) ||
+                    e.serverId !== member.serverId || e.playerId !== member.playerId ||
+                    (e.gameId != null && e.gameId !== gameId)) return;
                 this.playersInParty.set(gameId, { ...member, ...e });
             });
         }
@@ -344,7 +354,7 @@ class player{
         });
 
         // Player moving
-        dispatch.hook(...mods.packet.get_all("C_PLAYER_LOCATION"), DEFAULT_HOOK_SETTINGS, e=> {
+        dispatch.hook(...mods.packet.get_all("C_PLAYER_LOCATION"), FIELD_HOOK_SETTINGS, e=> {
             this.moving = e.type !== 7;
         });
 
@@ -361,23 +371,23 @@ class player{
             }
         }
         
-        dispatch.hook(...mods.packet.get_all("S_ACTION_STAGE"), {filter: {fake: null}, order: 10000}, this.handleMovement.bind(null, true));
-        dispatch.hook(...mods.packet.get_all("S_ACTION_END"), {filter: {fake: null}, order: 10000}, this.handleMovement.bind(null, true));
-        dispatch.hook(...mods.packet.get_all("C_PLAYER_LOCATION"), {filter: {fake: null}, order: -10000}, this.handleMovement.bind(null, false));
+        dispatch.hook(...mods.packet.get_all("S_ACTION_STAGE"), SERVER_MOVEMENT, this.handleMovement.bind(null, true));
+        dispatch.hook(...mods.packet.get_all("S_ACTION_END"), SERVER_MOVEMENT, this.handleMovement.bind(null, true));
+        dispatch.hook(...mods.packet.get_all("C_PLAYER_LOCATION"), CLIENT_MOVEMENT, this.handleMovement.bind(null, false));
         // Notify location in action
-        dispatch.hook(...mods.packet.get_all("C_NOTIFY_LOCATION_IN_ACTION"), {filter: {fake: null}, order: -10000}, this.handleMovement.bind(null, false));
+        dispatch.hook(...mods.packet.get_all("C_NOTIFY_LOCATION_IN_ACTION"), CLIENT_MOVEMENT, this.handleMovement.bind(null, false));
         try {
-            dispatch.hook(...mods.packet.get_all("C_NOTIFY_LOCATION_IN_DASH"), {filter: {fake: null}, order: -10000}, this.handleMovement.bind(null, false));
+            dispatch.hook(...mods.packet.get_all("C_NOTIFY_LOCATION_IN_DASH"), CLIENT_MOVEMENT, this.handleMovement.bind(null, false));
         }catch(err) {
             console.error("Could not hook CNLID")
         }
         // skills
-        dispatch.hook(...mods.packet.get_all("C_START_SKILL"), {filter: {fake: null}, order: -10000}, this.handleMovement.bind(null, false));
-        dispatch.hook(...mods.packet.get_all("C_START_TARGETED_SKILL"), {filter: {fake: null}, order: -10000}, this.handleMovement.bind(null, false));
-        dispatch.hook(...mods.packet.get_all("C_START_COMBO_INSTANT_SKILL"), {filter: {fake: null}, order: -10000}, this.handleMovement.bind(null, false));
-        dispatch.hook(...mods.packet.get_all("C_START_INSTANCE_SKILL"), {filter: {fake: null}, order: -10000}, this.handleMovement.bind(null, false));
-        dispatch.hook(...mods.packet.get_all("C_START_INSTANCE_SKILL_EX"), {filter: {fake: null}, order: -10000}, this.handleMovement.bind(null, false));
-        dispatch.hook(...mods.packet.get_all("C_PRESS_SKILL"), {filter: {fake: null}, order: -10000}, this.handleMovement.bind(null, false));
+        dispatch.hook(...mods.packet.get_all("C_START_SKILL"), CLIENT_MOVEMENT, this.handleMovement.bind(null, false));
+        dispatch.hook(...mods.packet.get_all("C_START_TARGETED_SKILL"), CLIENT_MOVEMENT, this.handleMovement.bind(null, false));
+        dispatch.hook(...mods.packet.get_all("C_START_COMBO_INSTANT_SKILL"), CLIENT_MOVEMENT, this.handleMovement.bind(null, false));
+        dispatch.hook(...mods.packet.get_all("C_START_INSTANCE_SKILL"), CLIENT_MOVEMENT, this.handleMovement.bind(null, false));
+        dispatch.hook(...mods.packet.get_all("C_START_INSTANCE_SKILL_EX"), CLIENT_MOVEMENT, this.handleMovement.bind(null, false));
+        dispatch.hook(...mods.packet.get_all("C_PRESS_SKILL"), CLIENT_MOVEMENT, this.handleMovement.bind(null, false));
     }
 }
 

@@ -1,22 +1,22 @@
 {
   "schema": 1,
   "product": "toolbox-upgrade",
-  "release": "2.0.7",
-  "reviewed": "2026-12-17",
+  "release": "2.0.8",
+  "reviewed": "2026-12-20",
   "target": {
     "platform": "win32",
     "architecture": "x64",
-    "electron": "45.8.0",
+    "electron": "45.8.2",
     "node": "24.24.0",
-    "v8": "15.6.75.103-electron.0f4e3aad5e56ee05",
+    "v8": "15.6.75.113-electron.c7ba4130c1049e77",
     "abi": 150
   },
   "runtime": {
-    "url": "https://github.com/electron/electron/releases/download/v45.8.0/electron-v45.8.0-win32-x64.zip",
-    "sha256": "5fb3a836730c6252f53240e0ba40d0d4bfad652760e8c2975331f4d3329aa025",
+    "url": "https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-win32-x64.zip",
+    "sha256": "995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3",
     "licenseFiles": [
-      "runtime/electron-45.8.0-win32-x64/LICENSE",
-      "runtime/electron-45.8.0-win32-x64/LICENSES.chromium.html"
+      "runtime/electron-45.8.2-win32-x64/LICENSE",
+      "runtime/electron-45.8.2-win32-x64/LICENSES.chromium.html"
     ]
   },
   "policy": "Compatible reviewed dependency versions are pinned. Electron supplies Node and V8. Global Node.js, AutoHotkey and personal modules are outside this distribution.",
@@ -199,7 +199,7 @@
         "node_modules/tera-network-proxy/lib/connection/integrity/packetIntegrity.js": "b318e11fdc5089247e5871304f47248674b49b658d71fb7f75e0bcfc4f709cde",
         "node_modules/tera-network-proxy/lib/index.js": "09cdc9c41b1d98420bf7a22191a1b8b66709d99c29453900ab138cae1c217639",
         "node_modules/tera-network-proxy/lib/logger.js": "21ad1ba8b7be19d39e117e44577df64b87a5f213967a6594370b158fdf4677b3",
-        "node_modules/tera-network-proxy/lib/packetBuffer.js": "a2d82abd852475a1256b304daa014e4671dd74ff528712c2491bbae2595fe37f",
+        "node_modules/tera-network-proxy/lib/packetBuffer.js": "ce5b36e3c6717e5e94ca7556e4abaa5180d4b2bf7061657de56236b00616012b",
         "node_modules/tera-network-proxy/lib/packetBuilder.js": "bea6be1101ad3dea34b70bb7501d0aae1e037afda4f724ec56cf0fcf489940db",
         "node_modules/tera-network-proxy/package.json": "9395fba89faa79b6c49c2a1837df2d289f622f3ef5a594534b9f614c5e32fcd9"
       }
@@ -242,9 +242,9 @@
       "origin": "https://raw.githubusercontent.com/Volframid/tera-toolbox/master/mods/command/",
       "revisions": {
         "mods/command/LICENSE": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
-        "mods/command/README.md": "c88bf8c5751c58167d5ba4a0381ee55fd790abc812fde42483c181724ca2dd1d",
-        "mods/command/index.js": "4c35fb44aa505f6f9545e8acf22df16bbcc0896efbfaf74cffc68a2da22a03bc",
-        "mods/command/manifest.json": "0150120413fc906f1aba8152a82c37021c93905b33d1a15aa72b2d7e6bb49361",
+        "mods/command/README.md": "e418881b7dc9783957411119c26b2b52cbe5cd05d57a10d7519d924c862fdaed",
+        "mods/command/index.js": "70b78ee9d08473edee3ed34ab5a7367687dea539c7bc8ea205a3e0f82e8c6308",
+        "mods/command/manifest.json": "6ed59226a2225e0121008eaf478e4d21daf68ac98b2abe619657ce4e5dff026d",
         "mods/command/module.json": "a52db6e2f103740b04c849778ed7f793c436a896b80a08ca835dbcf38715b199",
         "mods/command/settings_migrator.js": "8c0a46a38fa41e7058e574dc89705004c3271cd8938e202aa07e5c4ce97e8c57"
       }
@@ -255,14 +255,14 @@
       "versionMeaning": "Original module API label; compatibility patches identified by exact hashes.",
       "origin": "https://raw.githubusercontent.com/Volframid/tera-toolbox/master/mods/library/",
       "revisions": {
-        "mods/library/README.md": "c6a0560ba92924bfc0effa998e7e1c30ed1d4f603fbb4dd286d645370239ef8f",
-        "mods/library/class/effect.js": "77c902a60571a995d2af95ca0acb60bf9e866a308340f70140b5652028b94ffb",
-        "mods/library/class/entity.js": "f8bb180dae7e509ff486e520bdfc26a8bde4ca7f30a3c0e10e5a6f24dca2268b",
-        "mods/library/class/library.js": "2c681d83d3bc9fdcc0288dd2c77313e4c60568f796bd88c68ef6b44d76548c61",
+        "mods/library/README.md": "e06fbf018f4a44fd48190653e801b87da6c9bd023d9be6d5dc4cdb014aee938e",
+        "mods/library/class/effect.js": "6c6ce3aec08809aa01062d732dc4988da535afb7534f3c0536ca05fe0d61c0a4",
+        "mods/library/class/entity.js": "9fbda08d4321645160a4a5cbdc8ebf115d40b757d165ef681874b6e82c25bdb5",
+        "mods/library/class/library.js": "8839a3e0a675810a1a285def4a9048680e41cb9d90b0c73f2f495246ae914263",
         "mods/library/class/packet.js": "e95c1b5eae6f5e51e92770b39d07abe612791e721b9237217a7f58e98c87e2aa",
-        "mods/library/class/player.js": "fb1bf76a05689123d81420cbbd72d53f545018c49bc0a266812e262b86d8ac5e",
-        "mods/library/index.js": "5a3d17c6af89da8353c8ec426bda9ce065215bd87744a91bb6e2c696a72ee863",
-        "mods/library/manifest.json": "e755bca0cb6571061c2280964ad038b817e36290c28aeca9d183dd1f739ecb7a",
+        "mods/library/class/player.js": "fbe5bcae89ab06345941c6b1dd7cd19ac1049220e6c6699fe98ea1a94c116ef4",
+        "mods/library/index.js": "b65928a674484a9855f8afb526ffb4eb982d910674e4172231cccea3059a1e7e",
+        "mods/library/manifest.json": "f2388b7bf9a4f2a72023532a6a793caacc84d342541fa40e91ad5da4d925f509",
         "mods/library/module.json": "3433c1c5c75150be986e9e049c8003353fa85bdc4970c8a1ea0453ed6e6d0730"
       }
     },
@@ -276,18 +276,18 @@
         "mods/tera-game-state/doc/contract.md": "f872ec8ac7fdd48c7cc7ef1b5cd164b6221b467f0ce422ed30f3e2fee187cd59",
         "mods/tera-game-state/doc/data.md": "82470c169c0354f6500f0456804d72c310ef3ea63cc2c4677b0cbdd17798f850",
         "mods/tera-game-state/doc/glyphs.md": "282cd028c37e8afa28dd22bcd1d638bceb1447e60858a8a6b21fe327d874b4be",
-        "mods/tera-game-state/doc/inventory.md": "a9cff75b917845bbe4c1d37ea2bd6500597e30978156c066900d5115f0b5b22d",
+        "mods/tera-game-state/doc/inventory.md": "e1380fb5d129f439f6f7132241cfae07cd03a9dc962366308766952b76d60ca4",
         "mods/tera-game-state/doc/me.md": "80239e1d6d6e2afee5b0e330f476abed736e69209a77cb462fbfef227927e4e3",
         "mods/tera-game-state/doc/party.md": "b3f2cc47d24a0965f0eeef0c09353720122738f1631a6263601f8b192c8cf2f4",
         "mods/tera-game-state/doc/talents.md": "659586de327eea7ed7d669dfb629304c0b118bccf41f4c09b938a94a7914f01b",
         "mods/tera-game-state/index.js": "8058405011ad9a1178b72d5eafa5075cc58444b60334b24d5494fefcabd787ad",
         "mods/tera-game-state/lib/contract.js": "23b979179caf0fe21b22501d166b4a393af3bbabbfa48915df1323c77142bace",
         "mods/tera-game-state/lib/glyphs.js": "0c3c5e48f39fadc6ac0189712f78d2557e18eaaae967044758cd89a42bbd59d2",
-        "mods/tera-game-state/lib/inventory.js": "b060f0a4930d2173da1dc8e89d0c18a779e58cbdef2e6f1622300d94f63f0f17",
+        "mods/tera-game-state/lib/inventory.js": "e636d0b844bb54cddcc2f4a0516781600c7b2c3c7d72a2a3ada950599ed7012c",
         "mods/tera-game-state/lib/me.js": "06ccd7e6aa10f175607f4671c3b6bd7aeb7000a7f6da473fecbdf8394e74e28e",
         "mods/tera-game-state/lib/party.js": "fc0eb12676ba6fe1687d32d024ff265153aa562f095863fdac5550b8db250263",
         "mods/tera-game-state/lib/talents.js": "82364a1f92e7e82eb594c1d707ada0435117c0baf2172d7871da1e8c598a061c",
-        "mods/tera-game-state/manifest.json": "98573afd1c0a04506b5636891422decb3802b3f94b3b8b54adf0211f95c278fd",
+        "mods/tera-game-state/manifest.json": "863a66299c504742c46d7f3025d6c15e8310b8d0494985ba1b6f12d88a57db26",
         "mods/tera-game-state/module.json": "9743d6b6a6fd46c42bcca6bd50958870ead9b8acf0282498ba5839ac4161ca07"
       }
     },
@@ -299,12 +299,12 @@
       "revisions": {
         "mods/external-interface/index.js": "b9e61a08f93e7ff4fc8bfcbd199154ecec74edf2a90baf05f9a5cee31847f2d8",
         "mods/external-interface/lib/control-interface.js": "1cb04f49718f77383bf8c89f4a520e5fa3c451cd0614609e8e2a27af7a04f079",
-        "mods/external-interface/lib/data-interface.js": "7e390766283430765b7f2258ebed73d0bc83d778fd164035e137235e7aa720ad",
+        "mods/external-interface/lib/data-interface.js": "9db068d26ba0010b6fc0099f50a495bc22918445a006d3dcf0d5d41c398d448a",
         "mods/external-interface/lib/external-interface.js": "15758219b1f1d97bda33e0d5516066dd0a583fc13f6e956ac443aa61d09cc16f",
         "mods/external-interface/lib/helpers.js": "a5a1455e06a98078031c72f2e5e04718ae63df5c8f4cbde181c4f59525ed3250",
         "mods/external-interface/lib/rpc-handler.js": "0f0b49b2958d12aa2a7a4778d40697f9b359a4f3de00fec0e2b8d30675f5a177",
-        "mods/external-interface/lib/rpc-server.js": "003440bd3886c42be8494946b959bdd4f2b1a1f528c1cc635d76d8c5ee9c2a09",
-        "mods/external-interface/manifest.json": "f22e0c52173bd7657a0d4715ccf7744fabcacb295eac402e765911d403ab211a",
+        "mods/external-interface/lib/rpc-server.js": "078b201ac781c47b552973e96c6249a6e80f11f4c266c0741d8ae00a54a08fb6",
+        "mods/external-interface/manifest.json": "22744430f800a096687f45919fd54671ac3442262a7bd1a50838837bb6004a0d",
         "mods/external-interface/module.json": "5390f6492a1fe8b679ee04a59363c1cfd9a2a5555ae4a99ffb2fbd65a68013eb"
       }
     }

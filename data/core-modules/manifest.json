@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2.0.7",
+  "version": "2.0.8",
   "modules": {
     "command": {
       "files": {
@@ -38,11 +38,11 @@
           "type": "documentation"
         },
         "class/effect.js": {
-          "hash": "77C902A60571A995D2AF95CA0ACB60BF9E866A308340F70140B5652028B94FFB",
+          "hash": "6C6CE3AEC08809AA01062D732DC4988DA535AFB7534F3C0536CA05FE0D61C0A4",
           "type": "code"
         },
         "class/entity.js": {
-          "hash": "F8BB180DAE7E509FF486E520BDFC26A8BDE4CA7F30A3C0E10E5A6F24DCA2268B",
+          "hash": "9FBDA08D4321645160A4A5CBDC8EBF115D40B757D165EF681874B6E82C25BDB5",
           "type": "code"
         },
         "class/library.js": {
@@ -54,7 +54,7 @@
           "type": "code"
         },
         "class/player.js": {
-          "hash": "FB1BF76A05689123D81420CBBD72D53F545018C49BC0A266812E262B86D8AC5E",
+          "hash": "FBE5BCAE89AB06345941C6B1DD7CD19AC1049220E6C6699FE98EA1A94C116EF4",
           "type": "code"
         },
         "index.js": {
@@ -62,7 +62,7 @@
           "type": "code"
         },
         "manifest.json": {
-          "hash": "CCD7A7BDD3A1E0D999DC88CC0A4FCC7A1CE76762E7AE443D8FAE80302D7ED16C",
+          "hash": "F2388B7BF9A4F2A72023532A6A793CAACC84D342541FA40E91AD5DA4D925F509",
           "type": "code"
         },
         "module.json": {

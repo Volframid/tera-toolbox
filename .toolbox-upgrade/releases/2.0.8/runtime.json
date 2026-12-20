@@ -1,0 +1,15 @@
+{
+  "version": "45.8.2",
+  "platform": "win32-x64",
+  "url": "https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-win32-x64.zip",
+  "sha256": "995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3",
+  "bytes": 158598101,
+  "installPath": "runtime/electron-45.8.2-win32-x64",
+  "filesManifest": "bin/runtime-files.json",
+  "executableSHA256": "6c5e608d5ad6aabc47d95d1ff1769187f511c8d25a3c825ea8c06f47a2063391",
+  "legacyBootstrap": {
+    "relative": "node_modules/electron/dist/electron.exe",
+    "sha256": "92ecc6d285e399ff6edc12d784f24ba1beb99eeabe749d9d827722664dc7e658",
+    "bytes": 125987840
+  }
+}
